@@ -5,6 +5,8 @@ import com.devsaif.task.management.dto.ProjectResponse;
 import com.devsaif.task.management.entity.ProjectEntity;
 import com.devsaif.task.management.entity.ProjectMemberEntity;
 import com.devsaif.task.management.entity.ProjectRole;
+import com.devsaif.task.management.exception.ConflictException;
+import com.devsaif.task.management.exception.ForbiddenOperationException;
 import com.devsaif.task.management.mapper.ProjectMapper;
 import com.devsaif.task.management.repository.ProjectMemberRepository;
 import com.devsaif.task.management.repository.ProjectRepository;
@@ -73,8 +75,18 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
-    public ProjectResponse updateProject(Long userId, Long ProjectId, ProjectRequest request) {
-        return null;
+    public ProjectResponse updateProject(Long userId, Long projectId, ProjectRequest request) {
+        ProjectMemberEntity member = accessService.requireMember(projectId, userId);
+        if(!member.getRole().canManageProject()) {
+            throw new ForbiddenOperationException("Only the owner or an admin can edit the project");
+        }
+        ProjectEntity project = accessService.requireProject(projectId);
+        requireNotArchived(project);
+
+        project.setName(request.name());
+        project.setDescription(request.description());
+
+        return ProjectResponse.of(projectRepository.save(project), member.getRole());
     }
 
     @Override
@@ -85,5 +97,21 @@ public class ProjectServiceImpl implements ProjectService {
     @Override
     public ProjectResponse unarchiveProject(Long userId, Long projectId) {
         return null;
+    }
+
+
+    private ProjectMemberEntity requireOwner(Long projectId, Long userId, String message){
+        ProjectMemberEntity member = accessService.requireMember(projectId, userId);
+        if(!member.getRole().isOwner()){
+            throw new ForbiddenOperationException(message);
+        }
+        return member;
+    }
+
+    // An archived project is read-only until its owner restores it.
+    private void requireNotArchived(ProjectEntity project){
+        if(project.isArchived()){
+            throw new ConflictException("This project is archived. Restore it first");
+        }
     }
 }
