@@ -1,6 +1,7 @@
 package com.devsaif.task.management.exception;
 
 
+import ch.qos.logback.core.pattern.util.RegularEscapeUtil;
 import com.devsaif.task.management.payload.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -84,6 +85,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleConflictException(ConflictException ex,
                                                                  HttpServletRequest request){
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ErrorResponse> handleBadRequestException(BadRequestException ex,
+                                                                   HttpServletRequest request){
+        return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
     }
 
 
