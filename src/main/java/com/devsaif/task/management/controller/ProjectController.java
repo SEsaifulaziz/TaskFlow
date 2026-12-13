@@ -1,7 +1,17 @@
 package com.devsaif.task.management.controller;
 
+import com.devsaif.task.management.dto.ProjectRequest;
+import com.devsaif.task.management.dto.ProjectResponse;
+import com.devsaif.task.management.service.ProjectService;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -16,4 +26,18 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ProjectController {
 
+    private final ProjectService projectService;
+
+    @PostMapping
+    public ResponseEntity<ProjectResponse> createProject(@AuthenticationPrincipal Jwt jwt,
+                                                         @Valid @RequestBody ProjectRequest request) {
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(projectService.createProject(userId(jwt), request));
+    }
+
+    private Long userId(Jwt jwt){
+        return Long.valueOf(jwt.getSubject());
+    }
 }
