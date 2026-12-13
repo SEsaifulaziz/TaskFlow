@@ -13,6 +13,7 @@ import com.devsaif.task.management.repository.ProjectRepository;
 import com.devsaif.task.management.service.ProjectAccessService;
 import com.devsaif.task.management.service.ProjectService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
 
 
 @RequiredArgsConstructor
+@Service
 public class ProjectServiceImpl implements ProjectService {
 
     private final ProjectRepository projectRepository;
