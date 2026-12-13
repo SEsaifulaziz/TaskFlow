@@ -10,10 +10,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Tag(
 
@@ -36,6 +35,18 @@ public class ProjectController {
                 .status(HttpStatus.CREATED)
                 .body(projectService.createProject(userId(jwt), request));
     }
+
+       // archived is optional: true = only archived, false = only active, missing = both
+    @GetMapping
+    public ResponseEntity<List<ProjectResponse>> getMyProjects(@AuthenticationPrincipal Jwt jwt,
+                                                               @RequestParam(required = false) Boolean archived) {
+
+        return ResponseEntity.ok(projectService.getMyProjects(userId(jwt), archived));
+    }
+
+
+
+
 
     private Long userId(Jwt jwt){
         return Long.valueOf(jwt.getSubject());
