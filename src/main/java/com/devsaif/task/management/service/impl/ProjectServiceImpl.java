@@ -11,8 +11,12 @@ import com.devsaif.task.management.repository.ProjectRepository;
 import com.devsaif.task.management.service.ProjectAccessService;
 import com.devsaif.task.management.service.ProjectService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 
 @RequiredArgsConstructor
@@ -41,8 +45,24 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<ProjectResponse> getMyProjects(Long userId, Boolean archived) {
-        return List.of();
+
+        Map<Long, ProjectRole> roles = memberRepository.findByUserId(userId)
+                .stream()
+                .collect(Collectors
+                        .toMap(
+                                ProjectMemberEntity::getProjectId,
+                                ProjectMemberEntity::getRole
+                        )
+                );
+
+        return projectRepository.findAllById(roles.keySet())
+                .stream()
+                .filter(project -> archived == null || project.isArchived() == archived)
+                .sorted(Comparator.comparing(ProjectEntity::getCreatedAt).reversed())
+                .map(project -> ProjectResponse.of(project, roles.get(project.getId())))
+                .toList();
     }
 
     @Override
