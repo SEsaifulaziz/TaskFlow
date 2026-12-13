@@ -73,6 +73,12 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(ForbiddenOperationException.class)
+    public ResponseEntity<ErrorResponse> handleForbiddenOperationException(ForbiddenOperationException ex,
+                                                                           HttpServletRequest request) {
+        return buildResponse(HttpStatus.FORBIDDEN, ex.getMessage(), request);
+    }
+
 
     private ResponseEntity<ErrorResponse> buildResponse(HttpStatus status, Object message,
                                                         HttpServletRequest request) {
