@@ -1,5 +1,6 @@
 package com.devsaif.task.management.dto;
 
+import com.devsaif.task.management.entity.ProjectEntity;
 import com.devsaif.task.management.entity.ProjectRole;
 
 import java.time.LocalDateTime;
@@ -14,5 +15,15 @@ public record ProjectResponse(
         ProjectRole myRole,
         LocalDateTime createdAt
 ) {
-
+    public static ProjectResponse of(ProjectEntity project, ProjectRole myRole) {
+        return new ProjectResponse(
+                project.getId(),
+                project.getName(),
+                project.getDescription(),
+                project.isArchived(),
+                project.getArchivedAt(),
+                myRole,
+                project.getCreatedAt()
+        );
+    }
 }
