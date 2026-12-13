@@ -14,7 +14,7 @@ public interface ProjectService {
 
     ProjectResponse getProject(Long userId, Long projectId);
 
-    ProjectResponse updateProject(Long userId, Long ProjectId, ProjectRequest request);
+    ProjectResponse updateProject(Long userId, Long projectId, ProjectRequest request);
 
     ProjectResponse archivedProject(Long userId, Long projectId);
 
