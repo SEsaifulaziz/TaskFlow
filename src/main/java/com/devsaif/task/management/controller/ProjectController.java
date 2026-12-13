@@ -56,6 +56,13 @@ public class ProjectController {
         return ResponseEntity.ok(projectService.updateProject(userId(jwt), projectId, request));
     }
 
+    @PostMapping("/{projectId}/archive")
+    public ResponseEntity<ProjectResponse> archiveProject(@AuthenticationPrincipal Jwt jwt,
+                                                          @PathVariable Long projectId) {
+
+        return ResponseEntity.ok(projectService.archivedProject(userId(jwt), projectId));
+    }
+
     private Long userId(Jwt jwt){
         return Long.valueOf(jwt.getSubject());
     }
