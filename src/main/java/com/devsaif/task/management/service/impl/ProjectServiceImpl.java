@@ -15,6 +15,8 @@ import com.devsaif.task.management.service.ProjectService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -91,7 +93,15 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public ProjectResponse archivedProject(Long userId, Long projectId) {
-        return null;
+        ProjectMemberEntity member = requireOwner(projectId, userId, "Only the owner can archive the project");
+        ProjectEntity project = accessService.requireProject(projectId);
+        if (project.isArchived()){
+            throw new ConflictException("The project is already archived");
+        }
+        project.setArchived(true);
+        project.setArchivedAt(LocalDateTime.now(ZoneOffset.UTC));
+
+        return ProjectResponse.of(projectRepository.save(project), member.getRole());
     }
 
     @Override
