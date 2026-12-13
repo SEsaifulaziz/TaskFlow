@@ -106,7 +106,15 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public ProjectResponse unarchiveProject(Long userId, Long projectId) {
-        return null;
+        ProjectMemberEntity member = requireOwner(projectId, userId, "Only the owner can restore the project");
+        ProjectEntity project = accessService.requireProject(projectId);
+        if(!project.isArchived()){
+            throw new ConflictException("The project is not archived");
+        }
+        project.setArchived(false);
+        project.setArchivedAt(null);
+
+        return ProjectResponse.of(projectRepository.save(project), member.getRole());
     }
 
 
