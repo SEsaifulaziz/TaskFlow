@@ -40,13 +40,14 @@ public class ProjectController {
     @GetMapping
     public ResponseEntity<List<ProjectResponse>> getMyProjects(@AuthenticationPrincipal Jwt jwt,
                                                                @RequestParam(required = false) Boolean archived) {
-
         return ResponseEntity.ok(projectService.getMyProjects(userId(jwt), archived));
     }
 
-
-
-
+    @GetMapping("/{projectId}")
+    public ResponseEntity<ProjectResponse> getProject(@AuthenticationPrincipal Jwt jwt,
+                                                      @PathVariable Long projectId) {
+        return ResponseEntity.ok(projectService.getProject(userId(jwt), projectId));
+    }
 
     private Long userId(Jwt jwt){
         return Long.valueOf(jwt.getSubject());
