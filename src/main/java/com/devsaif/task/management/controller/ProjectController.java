@@ -49,6 +49,13 @@ public class ProjectController {
         return ResponseEntity.ok(projectService.getProject(userId(jwt), projectId));
     }
 
+    @PutMapping("/{projectId}")
+    public ResponseEntity<ProjectResponse> updateProject(@AuthenticationPrincipal Jwt jwt,
+                                                         @PathVariable Long projectId,
+                                                         @Valid @RequestBody ProjectRequest request) {
+        return ResponseEntity.ok(projectService.updateProject(userId(jwt), projectId, request));
+    }
+
     private Long userId(Jwt jwt){
         return Long.valueOf(jwt.getSubject());
     }
