@@ -67,7 +67,9 @@ public class ProjectServiceImpl implements ProjectService {
 
     @Override
     public ProjectResponse getProject(Long userId, Long projectId) {
-        return null;
+        ProjectMemberEntity member = accessService.requireMember(projectId, userId);
+        ProjectEntity project = accessService.requireProject(projectId);
+        return ProjectResponse.of(project, member.getRole());
     }
 
     @Override
