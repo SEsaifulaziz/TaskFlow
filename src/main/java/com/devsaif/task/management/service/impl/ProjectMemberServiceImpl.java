@@ -1,4 +1,95 @@
 package com.devsaif.task.management.service.impl;
 
-public class ProjectMemberServiveImpl {
+import com.devsaif.task.management.dto.request.AddMemberRequest;
+import com.devsaif.task.management.dto.response.MemberResponse;
+import com.devsaif.task.management.entity.ProjectEntity;
+import com.devsaif.task.management.entity.ProjectMemberEntity;
+import com.devsaif.task.management.entity.ProjectRole;
+import com.devsaif.task.management.entity.UserEntity;
+import com.devsaif.task.management.exception.BadRequestException;
+import com.devsaif.task.management.exception.ConflictException;
+import com.devsaif.task.management.exception.ForbiddenOperationException;
+import com.devsaif.task.management.exception.ResourceNotFoundException;
+import com.devsaif.task.management.repository.ProjectMemberRepository;
+import com.devsaif.task.management.repository.UserRepository;
+import com.devsaif.task.management.service.ProjectAccessService;
+import com.devsaif.task.management.service.ProjectMemberService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Locale;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class ProjectMemberServiceImpl implements ProjectMemberService {
+
+    private final ProjectAccessService  accessService;
+    private final ProjectMemberRepository memberRepository;
+    private final UserRepository userRepository;
+
+
+    @Override
+    public MemberResponse addMember(Long actorId, Long projectId, AddMemberRequest request) {
+        ProjectMemberEntity actor = accessService.requireMember(projectId, actorId);
+        ProjectEntity project = accessService.requireProject(projectId);
+
+        if(!actor.getRole().canManageProject()){
+            throw new ForbiddenOperationException("Only the owner or an admin can add members");
+        }
+        requireNotArchived(project);
+
+        ProjectRole role = request.role() == null ? ProjectRole.MEMBER : request.role();
+        if(role.isOwner()) {
+            throw new BadRequestException("A project has exactly one owner. Use transfer-ownership instead");
+        }
+        if(role == ProjectRole.ADMIN && !actor.getRole().isOwner()) {
+            throw new ForbiddenOperationException("Only the owner can add an admin");
+        }
+
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+        UserEntity user = userRepository.findByEmail(email)
+                .filter(UserEntity::isEnabled)
+                .orElseThrow(() -> new ResourceNotFoundException("No active user with email " +email));
+        if (memberRepository.existsByProjectIdAndUserId(projectId, user.getId())){
+            throw new ConflictException("The user is already a member of this project");
+        }
+
+        ProjectMemberEntity saved = memberRepository.save(ProjectMemberEntity.builder()
+                .projectId(projectId)
+                .userId(user.getId())
+                .role(role)
+                .build());
+
+        return MemberResponse.of(saved, user);
+    }
+
+    @Override
+    public List<MemberResponse> getMembers(Long actorId, Long projectId) {
+        return List.of();
+    }
+
+    @Override
+    public MemberResponse changeRole(Long actorId, Long projectId, Long targetUserId, ProjectRole role) {
+        return null;
+    }
+
+    @Override
+    public void removeMember(Long actorId, Long projectId, Long targetId) {
+
+    }
+
+    @Override
+    public void transferOwnerShip(Long actorId, Long projectId, Long ownerId) {
+
+    }
+
+    // An archived project is read-only until its owner restores it.
+    private void requireNotArchived(ProjectEntity project){
+        if(project.isArchived()){
+            throw new ConflictException("This project is archived. Restore it first");
+        }
+    }
 }
