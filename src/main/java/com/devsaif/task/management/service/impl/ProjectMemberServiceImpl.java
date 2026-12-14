@@ -119,7 +119,27 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
 
     @Override
     public void removeMember(Long actorId, Long projectId, Long targetId) {
+        ProjectMemberEntity actor = accessService.requireMember(projectId, actorId);
+        ProjectEntity project = accessService.requireProject(projectId);
 
+        boolean leaving = actorId.equals(targetId);
+        if(!leaving) {
+            requireNotArchived(project);
+        }
+
+        ProjectMemberEntity target = findMember(projectId, targetId);
+        if(!target.getRole().isOwner()) {
+            throw new ConflictException("The owner cannot be removed or leave. Transfer ownership first");
+        }
+
+        if(!leaving) {
+            boolean allowed = actor.getRole().isOwner()
+                    || (actor.getRole() == ProjectRole.ADMIN && target.getRole() == ProjectRole.MEMBER);
+            if(!allowed) {
+                throw new ForbiddenOperationException("You are not allowed to remove this member");
+            }
+        }
+        memberRepository.delete(target);
     }
 
     @Override
