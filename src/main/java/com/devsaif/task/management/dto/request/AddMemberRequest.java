@@ -1,4 +1,4 @@
-package com.devsaif.task.management.dto;
+package com.devsaif.task.management.dto.request;
 
 
 import com.devsaif.task.management.entity.ProjectRole;

@@ -1,6 +1,6 @@
 package com.devsaif.task.management.service.impl;
 
-import com.devsaif.task.management.dto.UserResponse;
+import com.devsaif.task.management.dto.response.UserResponse;
 import com.devsaif.task.management.exception.ResourceNotFoundException;
 import com.devsaif.task.management.mapper.UserMapper;
 import com.devsaif.task.management.repository.UserRepository;

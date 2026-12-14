@@ -1,4 +1,4 @@
-package com.devsaif.task.management.dto;
+package com.devsaif.task.management.dto.response;
 
 import com.devsaif.task.management.entity.TaskPriority;
 import com.devsaif.task.management.entity.TaskStatus;

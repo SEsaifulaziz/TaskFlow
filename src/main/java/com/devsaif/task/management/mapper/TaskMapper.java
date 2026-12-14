@@ -1,8 +1,8 @@
 package com.devsaif.task.management.mapper;
 
 
-import com.devsaif.task.management.dto.TaskRequest;
-import com.devsaif.task.management.dto.TaskResponse;
+import com.devsaif.task.management.dto.request.TaskRequest;
+import com.devsaif.task.management.dto.response.TaskResponse;
 import com.devsaif.task.management.entity.TaskEntity;
 import org.mapstruct.Mapper;
 

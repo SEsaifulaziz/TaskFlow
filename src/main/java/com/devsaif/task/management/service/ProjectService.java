@@ -1,7 +1,7 @@
 package com.devsaif.task.management.service;
 
-import com.devsaif.task.management.dto.ProjectRequest;
-import com.devsaif.task.management.dto.ProjectResponse;
+import com.devsaif.task.management.dto.request.ProjectRequest;
+import com.devsaif.task.management.dto.response.ProjectResponse;
 
 import java.util.List;
 

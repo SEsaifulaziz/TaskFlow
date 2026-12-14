@@ -1,8 +1,8 @@
 package com.devsaif.task.management.controller;
 
-import com.devsaif.task.management.dto.TaskDashboardResponse;
-import com.devsaif.task.management.dto.TaskRequest;
-import com.devsaif.task.management.dto.TaskResponse;
+import com.devsaif.task.management.dto.response.TaskDashboardResponse;
+import com.devsaif.task.management.dto.request.TaskRequest;
+import com.devsaif.task.management.dto.response.TaskResponse;
 import com.devsaif.task.management.entity.TaskPriority;
 import com.devsaif.task.management.entity.TaskStatus;
 import com.devsaif.task.management.service.TaskService;

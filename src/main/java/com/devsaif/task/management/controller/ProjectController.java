@@ -1,7 +1,7 @@
 package com.devsaif.task.management.controller;
 
-import com.devsaif.task.management.dto.ProjectRequest;
-import com.devsaif.task.management.dto.ProjectResponse;
+import com.devsaif.task.management.dto.request.ProjectRequest;
+import com.devsaif.task.management.dto.response.ProjectResponse;
 import com.devsaif.task.management.service.ProjectService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

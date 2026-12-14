@@ -1,9 +1,9 @@
 package com.devsaif.task.management.service.impl;
 
-import com.devsaif.task.management.dto.AuthResponse;
-import com.devsaif.task.management.dto.LoginRequest;
-import com.devsaif.task.management.dto.RegisterRequest;
-import com.devsaif.task.management.dto.UserResponse;
+import com.devsaif.task.management.dto.response.AuthResponse;
+import com.devsaif.task.management.dto.request.LoginRequest;
+import com.devsaif.task.management.dto.request.RegisterRequest;
+import com.devsaif.task.management.dto.response.UserResponse;
 import com.devsaif.task.management.entity.PlatformRole;
 import com.devsaif.task.management.entity.UserEntity;
 import com.devsaif.task.management.exception.EmailAlreadyExistsException;
@@ -22,7 +22,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.io.InvalidClassException;
 import java.time.LocalDateTime;
 import java.util.Optional;
 

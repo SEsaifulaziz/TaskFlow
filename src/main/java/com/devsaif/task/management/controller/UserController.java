@@ -1,6 +1,6 @@
 package com.devsaif.task.management.controller;
 
-import com.devsaif.task.management.dto.UserResponse;
+import com.devsaif.task.management.dto.response.UserResponse;
 import com.devsaif.task.management.service.UserService;
 import lombok.AllArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;

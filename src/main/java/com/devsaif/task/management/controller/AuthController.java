@@ -1,9 +1,9 @@
 package com.devsaif.task.management.controller;
 
-import com.devsaif.task.management.dto.AuthResponse;
-import com.devsaif.task.management.dto.LoginRequest;
-import com.devsaif.task.management.dto.RegisterRequest;
-import com.devsaif.task.management.dto.UserResponse;
+import com.devsaif.task.management.dto.response.AuthResponse;
+import com.devsaif.task.management.dto.request.LoginRequest;
+import com.devsaif.task.management.dto.request.RegisterRequest;
+import com.devsaif.task.management.dto.response.UserResponse;
 import com.devsaif.task.management.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
