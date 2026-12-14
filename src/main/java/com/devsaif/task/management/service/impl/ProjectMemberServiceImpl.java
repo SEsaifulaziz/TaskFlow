@@ -15,6 +15,8 @@ import com.devsaif.task.management.repository.UserRepository;
 import com.devsaif.task.management.service.ProjectAccessService;
 import com.devsaif.task.management.service.ProjectMemberService;
 import lombok.RequiredArgsConstructor;
+import org.apache.catalina.User;
+import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -88,8 +90,31 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
     }
 
     @Override
-    public MemberResponse changeRole(Long actorId, Long projectId, Long targetUserId, ProjectRole role) {
-        return null;
+    public MemberResponse changeRole(Long actorId, Long projectId, Long targetUserId, ProjectRole newRole) {
+        ProjectMemberEntity actor = accessService.requireMember(projectId, actorId);
+        ProjectEntity project = accessService.requireProject(projectId);
+
+        if (!actor.getRole().isOwner()) {
+            throw new ForbiddenOperationException("Only the owner can change role");
+        }
+        requireNotArchived(project);
+
+        if(newRole.isOwner()) {
+            throw new BadRequestException("A project has exactly one owner. User transfer-ownership instead");
+        }
+
+        ProjectMemberEntity target = findMember(projectId, targetUserId);
+        if(target.getRole().isOwner()) {
+            throw new ConflictException("The owner's role cannot be changed. Transfer ownership instead");
+        }
+
+        target.setRole(newRole);
+        ProjectMemberEntity saved = memberRepository.save(target);
+
+        UserEntity user = userRepository.findById(targetUserId)
+                .orElseThrow(() -> new ResourceNotFoundException("User with id " +targetUserId+ " not found"));
+
+        return MemberResponse.of(saved, user);
     }
 
     @Override
@@ -100,6 +125,11 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
     @Override
     public void transferOwnerShip(Long actorId, Long projectId, Long ownerId) {
 
+    }
+
+    private ProjectMemberEntity findMember(Long projectId, Long userId) {
+        return memberRepository.findByProjectIdAndUserId(projectId, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("The user is not a member is this project"));
     }
 
     // An archived project is read-only until its owner restores it.
