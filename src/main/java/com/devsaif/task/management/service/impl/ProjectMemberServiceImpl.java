@@ -18,8 +18,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -67,8 +71,20 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<MemberResponse> getMembers(Long actorId, Long projectId) {
-        return List.of();
+        accessService.requireMember(projectId, actorId);
+
+        List<ProjectMemberEntity> members = memberRepository.findByProjectId(projectId);
+        List<Long> userIds = members.stream().map(ProjectMemberEntity::getUserId).toList();
+        Map<Long, UserEntity> users = userRepository.findAllById(userIds).stream()
+                .collect(Collectors.toMap(UserEntity::getId, Function.identity()));
+
+        return members.stream()
+                .sorted(Comparator.comparing(ProjectMemberEntity::getRole)
+                        .thenComparing(ProjectMemberEntity::getJoinedAt))
+                .map(member -> MemberResponse.of(member, users.get(member.getId())))
+                .toList();
     }
 
     @Override
