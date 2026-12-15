@@ -41,6 +41,14 @@ public class ProjectMemberController {
         return ResponseEntity.ok(memberService.getMembers(userId(jwt), projectId));
     }
 
+    @PutMapping("members/{memberUserId}/role")
+    public ResponseEntity<MemberResponse> changeRole(@AuthenticationPrincipal Jwt jwt,
+                                                     @PathVariable Long projectId,
+                                                     @PathVariable Long memberUserId,
+                                                     @Valid @RequestBody ChangeRoleRequest roleRequest) {
+        return ResponseEntity.ok(
+                memberService.changeRole(userId(jwt), projectId, memberUserId, roleRequest.role()));
+    }
 
     private Long userId( Jwt jwt){
         return Long.valueOf(jwt.getSubject());
