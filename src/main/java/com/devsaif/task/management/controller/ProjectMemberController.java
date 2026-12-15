@@ -1,0 +1,41 @@
+package com.devsaif.task.management.controller;
+
+import com.devsaif.task.management.dto.request.AddMemberRequest;
+import com.devsaif.task.management.dto.request.ChangeRoleRequest;
+import com.devsaif.task.management.dto.response.MemberResponse;
+import com.devsaif.task.management.service.ProjectMemberService;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@Tag(
+        name = "Project member",
+        description = "Add, remove and change the roles of the people in a project"
+)
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api/projects/{projectId}")
+public class ProjectMemberController {
+
+    private final ProjectMemberService memberService;
+
+    @PostMapping("members")
+    public ResponseEntity<MemberResponse> addMember(@AuthenticationPrincipal Jwt jwt,
+                                                    @PathVariable Long projectId,
+                                                    @Valid @RequestBody AddMemberRequest request) {
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(memberService.addMember(userId(jwt), projectId, request));
+    }
+
+    private Long userId( Jwt jwt){
+        return Long.valueOf(jwt.getSubject());
+    }
+}
