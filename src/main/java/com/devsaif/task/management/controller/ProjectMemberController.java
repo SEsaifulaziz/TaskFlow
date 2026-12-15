@@ -35,6 +35,13 @@ public class ProjectMemberController {
                 .body(memberService.addMember(userId(jwt), projectId, request));
     }
 
+    @GetMapping("/members")
+    public ResponseEntity<List<MemberResponse>> getMembers(@AuthenticationPrincipal Jwt jwt,
+                                                           @PathVariable Long projectId) {
+        return ResponseEntity.ok(memberService.getMembers(userId(jwt), projectId));
+    }
+
+
     private Long userId( Jwt jwt){
         return Long.valueOf(jwt.getSubject());
     }
