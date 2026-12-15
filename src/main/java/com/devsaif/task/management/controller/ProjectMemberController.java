@@ -2,6 +2,7 @@ package com.devsaif.task.management.controller;
 
 import com.devsaif.task.management.dto.request.AddMemberRequest;
 import com.devsaif.task.management.dto.request.ChangeRoleRequest;
+import com.devsaif.task.management.dto.request.TransferOwnerShipRequest;
 import com.devsaif.task.management.dto.response.MemberResponse;
 import com.devsaif.task.management.service.ProjectMemberService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -48,6 +49,14 @@ public class ProjectMemberController {
                                                      @Valid @RequestBody ChangeRoleRequest roleRequest) {
         return ResponseEntity.ok(
                 memberService.changeRole(userId(jwt), projectId, memberUserId, roleRequest.role()));
+    }
+
+    @PostMapping("/tansfer-ownership")
+    public ResponseEntity<Void> transferOwnerShip(@AuthenticationPrincipal Jwt jwt,
+                                                  @PathVariable Long projectId,
+                                                  @Valid @RequestBody TransferOwnerShipRequest request){
+        memberService.transferOwnerShip(userId(jwt), projectId, request.userId());
+        return ResponseEntity.noContent().build();
     }
 
     private Long userId( Jwt jwt){
