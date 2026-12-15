@@ -144,7 +144,25 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
 
     @Override
     public void transferOwnerShip(Long actorId, Long projectId, Long ownerId) {
+        ProjectMemberEntity actor = accessService.requireMember(projectId, actorId);
+        ProjectEntity project = accessService.requireProject(projectId);
 
+        if(!actor.getRole().isOwner()) {
+            throw new ForbiddenOperationException("Only owner can transfer ownership");
+        }
+        requireNotArchived(project);
+
+        if(actorId.equals(ownerId)){
+            throw new BadRequestException("You are already the owner");
+        }
+        ProjectMemberEntity newOwner = findMember(projectId, ownerId);
+
+        // Demote first and write it to the database before promoting. The database allows
+        // only one owner row per project, so the two changes must happen in this order.
+        memberRepository.saveAndFlush(actor);
+
+        newOwner.setRole(ProjectRole.OWNER);
+        memberRepository.save(newOwner);
     }
 
     private ProjectMemberEntity findMember(Long projectId, Long userId) {
