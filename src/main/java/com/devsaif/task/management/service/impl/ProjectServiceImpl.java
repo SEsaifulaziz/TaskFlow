@@ -34,6 +34,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final ProjectMapper projectMapper;
 
     @Override
+    @Transactional
     public ProjectResponse createProject(Long userId, ProjectRequest request) {
         ProjectEntity project = projectMapper.toEntity(request);
         project.setCreatedBy(userId);
