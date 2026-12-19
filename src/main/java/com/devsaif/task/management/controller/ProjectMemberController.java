@@ -59,6 +59,15 @@ public class ProjectMemberController {
         return ResponseEntity.noContent().build();
     }
 
+    // Removing yourself means leaving the project.
+    @DeleteMapping("/members/{memberUserId}")
+    public ResponseEntity<Void> removeMember(@AuthenticationPrincipal Jwt jwt,
+                                             @PathVariable Long projectId,
+                                             @PathVariable Long memberUserId) {
+        memberService.removeMember(userId(jwt), projectId, memberUserId);
+        return ResponseEntity.noContent().build();
+    }
+
     private Long userId( Jwt jwt){
         return Long.valueOf(jwt.getSubject());
     }
