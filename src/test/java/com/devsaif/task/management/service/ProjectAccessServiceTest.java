@@ -1,5 +1,6 @@
 package com.devsaif.task.management.service;
 
+import com.devsaif.task.management.entity.ProjectEntity;
 import com.devsaif.task.management.entity.ProjectMemberEntity;
 import com.devsaif.task.management.entity.ProjectRole;
 import com.devsaif.task.management.exception.ResourceNotFoundException;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.Optional;
 
@@ -53,6 +55,19 @@ public class ProjectAccessServiceTest {
                 () -> accessService.requireMember(PROJECT_ID, USER_ID));
 
         assertEquals("Project with id 1 not found", ex.getMessage());
+    }
+
+    @Test
+    void shouldReturnProject() {
+        ProjectEntity project = ProjectEntity.builder()
+                .id(PROJECT_ID)
+                .name("Website")
+                .createdBy(USER_ID)
+                .build();
+        when(projectRepository.findById(PROJECT_ID))
+                .thenReturn(Optional.of(project));
+
+        assertSame(project, accessService.requireProject(PROJECT_ID));
     }
 
 }
