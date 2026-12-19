@@ -2,6 +2,7 @@ package com.devsaif.task.management.service;
 
 import com.devsaif.task.management.entity.ProjectMemberEntity;
 import com.devsaif.task.management.entity.ProjectRole;
+import com.devsaif.task.management.exception.ResourceNotFoundException;
 import com.devsaif.task.management.repository.ProjectMemberRepository;
 import com.devsaif.task.management.repository.ProjectRepository;
 import org.junit.jupiter.api.Test;
@@ -12,7 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,6 +42,17 @@ public class ProjectAccessServiceTest {
                 .thenReturn(Optional.of(member));
 
         assertSame(member, accessService.requireMember(PROJECT_ID, USER_ID));
+    }
+
+    @Test
+    void shouldReportNotFoundWhenTheUserIsNotAMember() {
+        when(memberRepository.findByProjectIdAndUserId(PROJECT_ID, USER_ID))
+                .thenReturn(Optional.empty());
+
+        ResourceNotFoundException ex = assertThrows(ResourceNotFoundException.class,
+                () -> accessService.requireMember(PROJECT_ID, USER_ID));
+
+        assertEquals("Project with id 1 not found", ex.getMessage());
     }
 
 }
