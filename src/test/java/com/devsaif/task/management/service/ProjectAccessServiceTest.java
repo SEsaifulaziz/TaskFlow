@@ -70,4 +70,11 @@ public class ProjectAccessServiceTest {
         assertSame(project, accessService.requireProject(PROJECT_ID));
     }
 
+    @Test
+    void shouldReportBotFoundWhenProjectDoesNotExist() {
+        when(projectRepository.findById(PROJECT_ID))
+                .thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> accessService.requireProject(PROJECT_ID));
+    }
 }
