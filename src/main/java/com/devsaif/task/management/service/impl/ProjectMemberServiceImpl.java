@@ -85,7 +85,7 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
         return members.stream()
                 .sorted(Comparator.comparing(ProjectMemberEntity::getRole)
                         .thenComparing(ProjectMemberEntity::getJoinedAt))
-                .map(member -> MemberResponse.of(member, users.get(member.getId())))
+                .map(member -> MemberResponse.of(member, users.get(member.getUserId())))
                 .toList();
     }
 
@@ -128,9 +128,10 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
         }
 
         ProjectMemberEntity target = findMember(projectId, targetId);
-        if(!target.getRole().isOwner()) {
+        if(target.getRole().isOwner()) {
             throw new ConflictException("The owner cannot be removed or leave. Transfer ownership first");
         }
+
 
         if(!leaving) {
             boolean allowed = actor.getRole().isOwner()
