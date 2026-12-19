@@ -51,7 +51,7 @@ public class ProjectMemberController {
                 memberService.changeRole(userId(jwt), projectId, memberUserId, roleRequest.role()));
     }
 
-    @PostMapping("/tansfer-ownership")
+    @PostMapping("/transfer-ownership")
     public ResponseEntity<Void> transferOwnerShip(@AuthenticationPrincipal Jwt jwt,
                                                   @PathVariable Long projectId,
                                                   @Valid @RequestBody TransferOwnerShipRequest request){
