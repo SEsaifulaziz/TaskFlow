@@ -98,4 +98,23 @@ public class ProjectServiceImplTest{
         assertEquals(1L, result.get(1).id());
         assertEquals(ProjectRole.OWNER, result.get(1).myRole());
     }
+
+    @Test
+    void shouldFilterProjectsByArchivedFlag() {
+        LocalDateTime now = LocalDateTime.now();
+        ProjectEntity active = project(1L, false, now.minusDays(2));
+        ProjectEntity archived = project(2L, true, now.minusDays(1));
+
+        when(memberRepository.findByUserId(USER_ID))
+                .thenReturn(List.of(member(1L, ProjectRole.OWNER), member(2L, ProjectRole.OWNER)));
+        when(projectRepository.findAllById(any())).thenReturn(List.of(active, archived));
+
+        List<ProjectResponse> onlyActive = service.getMyProjects(USER_ID, false);
+        List<ProjectResponse> onlyArchived = service.getMyProjects(USER_ID, true);
+
+        assertEquals(1, onlyActive.size());
+        assertEquals(1L, onlyActive.get(0).id());
+        assertEquals(1, onlyArchived.size());
+        assertEquals(2L, onlyArchived.get(0).id());
+    }
 }
