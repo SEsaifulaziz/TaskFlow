@@ -15,8 +15,6 @@ import com.devsaif.task.management.repository.UserRepository;
 import com.devsaif.task.management.service.ProjectAccessService;
 import com.devsaif.task.management.service.ProjectMemberService;
 import lombok.RequiredArgsConstructor;
-import org.apache.catalina.User;
-import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
