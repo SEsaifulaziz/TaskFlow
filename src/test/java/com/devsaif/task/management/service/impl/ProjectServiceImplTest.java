@@ -117,4 +117,16 @@ public class ProjectServiceImplTest{
         assertEquals(1, onlyArchived.size());
         assertEquals(2L, onlyArchived.get(0).id());
     }
+
+    @Test
+    void shouldReturnTheProjectWithTheRoleOfTheCaller() {
+        when(access.requireMember(PROJECT_ID, USER_ID)).thenReturn(member(PROJECT_ID, ProjectRole.MEMBER));
+
+        when(access.requireProject(PROJECT_ID)).thenReturn(project(PROJECT_ID, false, LocalDateTime.now()));
+
+        ProjectResponse response = service.getProject(USER_ID, PROJECT_ID);
+
+        assertEquals(PROJECT_ID, response.id());
+        assertEquals(ProjectRole.MEMBER, response.myRole());
+    }
 }
