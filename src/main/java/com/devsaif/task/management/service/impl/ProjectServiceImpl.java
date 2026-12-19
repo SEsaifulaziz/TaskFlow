@@ -37,6 +37,7 @@ public class ProjectServiceImpl implements ProjectService {
     @Transactional
     public ProjectResponse createProject(Long userId, ProjectRequest request) {
         ProjectEntity project = projectMapper.toEntity(request);
+        project.setName(request.name().trim());
         project.setCreatedBy(userId);
 
         ProjectEntity saved = projectRepository.save(project);
@@ -88,7 +89,7 @@ public class ProjectServiceImpl implements ProjectService {
         ProjectEntity project = accessService.requireProject(projectId);
         requireNotArchived(project);
 
-        project.setName(request.name());
+        project.setName(request.name().trim());
         project.setDescription(request.description());
 
         return ProjectResponse.of(projectRepository.save(project), member.getRole());
