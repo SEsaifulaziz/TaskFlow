@@ -160,6 +160,7 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
 
         // Demote first and write it to the database before promoting. The database allows
         // only one owner row per project, so the two changes must happen in this order.
+        actor.setRole(ProjectRole.ADMIN);
         memberRepository.saveAndFlush(actor);
 
         newOwner.setRole(ProjectRole.OWNER);
