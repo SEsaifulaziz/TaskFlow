@@ -64,7 +64,7 @@ public class TaskRepositoryTest {
         createTask(aliId, TaskStatus.COMPLETED, TaskPriority.HIGH, null);
         createTask(saraId, TaskStatus.TODO, TaskPriority.LOW, null);
 
-        Page<TaskEntity> page = taskRepository.findByFilters(aliId, null, null, PageRequest.of(0, 10));
+        Page<TaskEntity> page = taskRepository.findPersonalByFilters(aliId, null, null, PageRequest.of(0, 10));
 
         assertEquals(2, page.getTotalElements());
         assertTrue(page.getContent().stream().allMatch(t -> t.getCreatedBy().equals(aliId)));
@@ -76,7 +76,7 @@ public class TaskRepositoryTest {
         createTask(aliId, TaskStatus.COMPLETED, TaskPriority.HIGH, null);
         createTask(saraId, TaskStatus.COMPLETED, TaskPriority.HIGH, null);
 
-        Page<TaskEntity> page = taskRepository.findByFilters(
+        Page<TaskEntity> page = taskRepository.findPersonalByFilters(
                 aliId, TaskStatus.COMPLETED, TaskPriority.HIGH, PageRequest.of(0, 10));
 
         assertEquals(1, page.getTotalElements());
@@ -86,8 +86,8 @@ public class TaskRepositoryTest {
     void shouldNotFindATaskThroughAnotherUser() {
         TaskEntity aliTask = createTask(aliId, TaskStatus.TODO, TaskPriority.LOW, null);
 
-        assertTrue(taskRepository.findByIdAndCreatedBy(aliTask.getId(), aliId).isPresent());
-        assertTrue(taskRepository.findByIdAndCreatedBy(aliTask.getId(), saraId).isEmpty());
+        assertTrue(taskRepository.findByIdAndCreatedByAndProjectIdIsNull(aliTask.getId(), aliId).isPresent());
+        assertTrue(taskRepository.findByIdAndCreatedByAndProjectIdIsNull(aliTask.getId(), saraId).isEmpty());
     }
 
     @Test
@@ -99,10 +99,10 @@ public class TaskRepositoryTest {
         createTask(aliId, TaskStatus.IN_PROGRESS, TaskPriority.LOW, null);
         createTask(saraId, TaskStatus.TODO, TaskPriority.HIGH, yesterday); // someone else's
 
-        assertEquals(3, taskRepository.countByCreatedBy(aliId));
-        assertEquals(1, taskRepository.countByCreatedByAndStatus(aliId, TaskStatus.COMPLETED));
-        assertEquals(2, taskRepository.countByCreatedByAndPriority(aliId, TaskPriority.HIGH));
-        assertEquals(1, taskRepository.countByCreatedByAndDueDateBeforeAndStatusNot(
+        assertEquals(3, taskRepository.countByCreatedByAndProjectIdIsNull(aliId));
+        assertEquals(1, taskRepository.countByCreatedByAndProjectIdIsNullAndStatus(aliId, TaskStatus.COMPLETED));
+        assertEquals(2, taskRepository.countByCreatedByAndProjectIdIsNullAndPriority(aliId, TaskPriority.HIGH));
+        assertEquals(1, taskRepository.countByCreatedByAndProjectIdIsNullAndDueDateBeforeAndStatusNot(
                 aliId, LocalDate.now(), TaskStatus.COMPLETED));
     }
 
