@@ -11,7 +11,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.beans.factory.ObjectProvider;
 
 import java.util.Optional;
 
@@ -76,5 +75,16 @@ public class ProjectAccessServiceTest {
                 .thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> accessService.requireProject(PROJECT_ID));
+    }
+
+    @Test
+    void shouldTellWhetherAUserIsAMember() {
+        when(memberRepository.existsByProjectIdAndUserId(PROJECT_ID, USER_ID))
+                .thenReturn(true);
+        when(memberRepository.existsByProjectIdAndUserId(PROJECT_ID, 99L))
+                .thenReturn(false);
+
+        assertTrue(accessService.isMember(PROJECT_ID, USER_ID));
+        assertFalse(accessService.isMember(PROJECT_ID, 99L));
     }
 }
