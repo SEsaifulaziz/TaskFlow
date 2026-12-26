@@ -92,7 +92,7 @@ public class TaskServiceImplTest {
         TaskEntity task = mock(TaskEntity.class);
         TaskResponse response = mock(TaskResponse.class);
 
-        when(taskRepository.findByFilters(USER_ID, TaskStatus.TODO, null, pageable))
+        when(taskRepository.findPersonalByFilters(USER_ID, TaskStatus.TODO, null, pageable))
                 .thenReturn(new PageImpl<>(List.of(task), pageable, 1));
         when(taskMapper.toDto(task)).thenReturn(response);
 
@@ -103,7 +103,7 @@ public class TaskServiceImplTest {
         //Assert
         assertEquals(1, result.getTotalElements());
         assertEquals(response, result.getContent().get(0));
-        verify(taskRepository).findByFilters(USER_ID, TaskStatus.TODO, null, pageable);
+        verify(taskRepository).findPersonalByFilters(USER_ID, TaskStatus.TODO, null, pageable);
     }
 
     @Test
@@ -112,7 +112,7 @@ public class TaskServiceImplTest {
         //Arrange
         Long taskId = 100L;
 
-        when(taskRepository.findByIdAndCreatedBy(taskId, USER_ID))
+        when(taskRepository.findByIdAndCreatedByAndProjectIdIsNull(taskId, USER_ID))
                 .thenReturn(Optional.empty());
 
         //Act + Assert
@@ -126,7 +126,7 @@ public class TaskServiceImplTest {
                 exception.getMessage()
         );
 
-        verify(taskRepository).findByIdAndCreatedBy(taskId, USER_ID);
+        verify(taskRepository).findByIdAndCreatedByAndProjectIdIsNull(taskId, USER_ID);
 
         verifyNoInteractions(taskMapper);
     }
@@ -158,7 +158,7 @@ public class TaskServiceImplTest {
                 LocalDateTime.of(2026, 11, 25, 10, 0)
         );
 
-    when(taskRepository.findByIdAndCreatedBy(taskId, USER_ID))
+        when(taskRepository.findByIdAndCreatedByAndProjectIdIsNull(taskId, USER_ID))
                 .thenReturn(Optional.of(existingTask));
 
         when(taskRepository.save(existingTask))
@@ -174,7 +174,7 @@ public class TaskServiceImplTest {
         // Assert
         assertEquals(expectedResponse, actualResponse);
 
-        verify(taskRepository).findByIdAndCreatedBy(taskId, USER_ID);
+        verify(taskRepository).findByIdAndCreatedByAndProjectIdIsNull(taskId, USER_ID);
 
         verify(existingTask).setTitle(request.title());
         verify(existingTask).setDescription(request.description());
@@ -203,7 +203,7 @@ public class TaskServiceImplTest {
         TaskEntity existingTask = mock(TaskEntity.class);
         TaskResponse expectedResponse = mock(TaskResponse.class);
 
-        when(taskRepository.findByIdAndCreatedBy(taskId, USER_ID))
+        when(taskRepository.findByIdAndCreatedByAndProjectIdIsNull(taskId, USER_ID))
                 .thenReturn(Optional.of(existingTask));
         when(taskRepository.save(existingTask)).thenReturn(existingTask);
         when(taskMapper.toDto(existingTask)).thenReturn(expectedResponse);
@@ -232,7 +232,7 @@ public class TaskServiceImplTest {
                 LocalDate.of(2026, 12, 5)
         );
 
-        when(taskRepository.findByIdAndCreatedBy(taskId, USER_ID))
+        when(taskRepository.findByIdAndCreatedByAndProjectIdIsNull(taskId, USER_ID))
                 .thenReturn(Optional.empty());
 
         // Act + Assert
@@ -246,7 +246,7 @@ public class TaskServiceImplTest {
                 exception.getMessage()
         );
 
-        verify(taskRepository).findByIdAndCreatedBy(taskId, USER_ID);
+        verify(taskRepository).findByIdAndCreatedByAndProjectIdIsNull(taskId, USER_ID);
 
         verify(taskRepository, never()).save(any(TaskEntity.class));
 
@@ -261,14 +261,14 @@ public class TaskServiceImplTest {
         Long taskId = 1L;
         TaskEntity taskEntity = mock(TaskEntity.class);
 
-    when(taskRepository.findByIdAndCreatedBy(taskId, USER_ID))
+        when(taskRepository.findByIdAndCreatedByAndProjectIdIsNull(taskId, USER_ID))
                 .thenReturn(Optional.of(taskEntity));
 
         // Act
         taskService.deleteTask(USER_ID, taskId);
 
         // Assert
-        verify(taskRepository).findByIdAndCreatedBy(taskId, USER_ID);
+        verify(taskRepository).findByIdAndCreatedByAndProjectIdIsNull(taskId, USER_ID);
         verify(taskRepository).delete(taskEntity);
     }
 
@@ -277,7 +277,7 @@ public class TaskServiceImplTest {
         // Arrange
         Long taskId = 100L;
 
-        when(taskRepository.findByIdAndCreatedBy(taskId, USER_ID))
+        when(taskRepository.findByIdAndCreatedByAndProjectIdIsNull(taskId, USER_ID))
                 .thenReturn(Optional.empty());
 
         // Act + Assert
@@ -291,7 +291,7 @@ public class TaskServiceImplTest {
                 exception.getMessage()
         );
 
-        verify(taskRepository).findByIdAndCreatedBy(taskId, USER_ID);
+        verify(taskRepository).findByIdAndCreatedByAndProjectIdIsNull(taskId, USER_ID);
 
         verify(taskRepository, never()).delete(any(TaskEntity.class));
     }
@@ -300,21 +300,21 @@ public class TaskServiceImplTest {
     void shouldReturnDashBoardStatisticsSuccessfully() {
         //Arrange
 
-        when(taskRepository.countByCreatedBy(USER_ID)).thenReturn(10L);
+        when(taskRepository.countByCreatedByAndProjectIdIsNull(USER_ID)).thenReturn(10L);
 
-        when(taskRepository.countByCreatedByAndStatus(USER_ID, TaskStatus.COMPLETED))
+        when(taskRepository.countByCreatedByAndProjectIdIsNullAndStatus(USER_ID, TaskStatus.COMPLETED))
                 .thenReturn(3L);
 
-        when(taskRepository.countByCreatedByAndStatus(USER_ID, TaskStatus.IN_PROGRESS))
+        when(taskRepository.countByCreatedByAndProjectIdIsNullAndStatus(USER_ID, TaskStatus.IN_PROGRESS))
                 .thenReturn(2L);
 
-        when(taskRepository.countByCreatedByAndStatus(USER_ID, TaskStatus.TODO))
+        when(taskRepository.countByCreatedByAndProjectIdIsNullAndStatus(USER_ID, TaskStatus.TODO))
                 .thenReturn(5L);
 
-        when(taskRepository.countByCreatedByAndPriority(USER_ID, TaskPriority.HIGH))
+        when(taskRepository.countByCreatedByAndProjectIdIsNullAndPriority(USER_ID, TaskPriority.HIGH))
                 .thenReturn(4L);
 
-        when(taskRepository.countByCreatedByAndDueDateBeforeAndStatusNot(
+        when(taskRepository.countByCreatedByAndProjectIdIsNullAndDueDateBeforeAndStatusNot(
                 eq(USER_ID), any(LocalDate.class), eq(TaskStatus.COMPLETED)))
                 .thenReturn(2L);
 
@@ -327,14 +327,14 @@ public class TaskServiceImplTest {
         //Assert
         assertEquals(expectedResponse, actualResponse);
 
-        verify(taskRepository).countByCreatedBy(USER_ID);
-        verify(taskRepository).countByCreatedByAndStatus(USER_ID, TaskStatus.COMPLETED);
-        verify(taskRepository).countByCreatedByAndStatus(USER_ID, TaskStatus.IN_PROGRESS);
-        verify(taskRepository).countByCreatedByAndStatus(USER_ID, TaskStatus.TODO);
-        verify(taskRepository).countByCreatedByAndPriority(USER_ID, TaskPriority.HIGH);
+        verify(taskRepository).countByCreatedByAndProjectIdIsNull(USER_ID);
+        verify(taskRepository).countByCreatedByAndProjectIdIsNullAndStatus(USER_ID, TaskStatus.COMPLETED);
+        verify(taskRepository).countByCreatedByAndProjectIdIsNullAndStatus(USER_ID, TaskStatus.IN_PROGRESS);
+        verify(taskRepository).countByCreatedByAndProjectIdIsNullAndStatus(USER_ID, TaskStatus.TODO);
+        verify(taskRepository).countByCreatedByAndProjectIdIsNullAndPriority(USER_ID, TaskPriority.HIGH);
 
-        verify(taskRepository).countByCreatedByAndDueDateBeforeAndStatusNot(
-            eq(USER_ID), any(LocalDate.class), eq(TaskStatus.COMPLETED)
+        verify(taskRepository).countByCreatedByAndProjectIdIsNullAndDueDateBeforeAndStatusNot(
+                eq(USER_ID), any(LocalDate.class), eq(TaskStatus.COMPLETED)
         );
 
 
