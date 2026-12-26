@@ -5,6 +5,7 @@ import com.devsaif.task.management.dto.response.ProjectResponse;
 import com.devsaif.task.management.entity.ProjectEntity;
 import com.devsaif.task.management.entity.ProjectMemberEntity;
 import com.devsaif.task.management.entity.ProjectRole;
+import com.devsaif.task.management.mapper.ProjectMapper;
 import com.devsaif.task.management.repository.ProjectMemberRepository;
 import com.devsaif.task.management.repository.ProjectRepository;
 import com.devsaif.task.management.service.ProjectAccessService;
@@ -39,6 +40,9 @@ public class ProjectServiceImplTest{
     @Mock
     private ProjectAccessService access;
 
+    @Mock
+    private ProjectMapper projectMapper;
+
     @InjectMocks
     private ProjectServiceImpl service;
 
@@ -59,6 +63,9 @@ public class ProjectServiceImplTest{
 
     @Test
     void shouldCreateTheProjectAndMAkeTheCreatorItsOwner() {
+
+       when(projectMapper.toEntity(any(ProjectRequest.class)))
+               .thenReturn(ProjectEntity.builder().description("Redesign").build());
         when(projectRepository.save(any(ProjectEntity.class)))
                 .thenAnswer(invocation -> {
                     ProjectEntity saved = invocation.getArgument(0);
