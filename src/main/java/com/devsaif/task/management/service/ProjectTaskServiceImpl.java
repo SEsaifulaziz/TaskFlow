@@ -2,11 +2,10 @@ package com.devsaif.task.management.service;
 
 import com.devsaif.task.management.dto.request.TaskRequest;
 import com.devsaif.task.management.dto.response.ProjectTaskResponse;
-import com.devsaif.task.management.entity.ProjectEntity;
-import com.devsaif.task.management.entity.TaskEntity;
-import com.devsaif.task.management.entity.TaskPriority;
-import com.devsaif.task.management.entity.TaskStatus;
+import com.devsaif.task.management.entity.*;
 import com.devsaif.task.management.exception.ConflictException;
+import com.devsaif.task.management.exception.ForbiddenOperationException;
+import com.devsaif.task.management.exception.ResourceNotFoundException;
 import com.devsaif.task.management.mapper.TaskMapper;
 import com.devsaif.task.management.repository.TaskRepository;
 import lombok.RequiredArgsConstructor;
@@ -44,13 +43,39 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public ProjectTaskResponse getTask(Long userId, Long projectId, Long taskId) {
-        return null;
+        accessService.requireMember(projectId, userId);
+        return ProjectTaskResponse.of(findTask(projectId, taskId));
     }
 
     @Override
     public ProjectTaskResponse updateTask(Long userId, Long ProjectId, Long taskId, TaskRequest request) {
-        return null;
+        ProjectMemberEntity member = accessService.requireMember(ProjectId, userId);
+        requireNotArchived(accessService.requireProject(ProjectId));
+        TaskEntity task = findTask(ProjectId, taskId);
+
+        boolean allowed = member.getRole().canManageProject()
+                || userId.equals(task.getCreatedBy())
+                ||userId.equals(task.getAssignedTo());
+
+        if(!allowed) {
+            throw new ForbiddenOperationException(
+                    "Only the creator, the assignee, an admin or the owner can edit this task");
+        }
+
+        task.setTitle(request.title().trim());
+        task.setDescription(request.description());
+        task.setDueDate(request.dueDate());
+        if(request.status() != null) {
+            task.setStatus(request.status());
+        }
+        if(request.priority() != null) {
+            task.setPriority(request.priority());
+        }
+
+        return ProjectTaskResponse.of(taskRepository.save(task));
+
     }
 
     @Override
@@ -66,6 +91,12 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
     @Override
     public void deleteTask(Long userId, Long projectId, Long taskId) {
 
+    }
+
+    // A task id the belongs to another project is treated like a task that doesn't exist.
+    private TaskEntity findTask(Long projectId, Long taskId) {
+        return taskRepository.findByIdAndProjectId(taskId, projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Task with id" +taskId+ " not found!"));
     }
 
     // An archived project is read-only until its owner restores it.
