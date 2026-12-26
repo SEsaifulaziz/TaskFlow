@@ -75,12 +75,17 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
         }
 
         return ProjectTaskResponse.of(taskRepository.save(task));
-
     }
 
     @Override
     public ProjectTaskResponse changeStatus(Long userId, Long projectId, Long taskId, TaskStatus status) {
-        return null;
+        accessService.requireMember(projectId, userId);
+        requireNotArchived(accessService.requireProject(projectId));
+        TaskEntity task = findTask(projectId, taskId);
+
+        task.setStatus(status);
+
+        return ProjectTaskResponse.of(taskRepository.save(task));
     }
 
     @Override
