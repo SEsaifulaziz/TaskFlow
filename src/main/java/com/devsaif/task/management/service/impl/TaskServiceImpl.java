@@ -44,7 +44,7 @@ public class TaskServiceImpl implements TaskService {
             TaskPriority priority,
             Pageable pageable
     ) {
-        return taskRepository.findByFilters(userId, status, priority, pageable)
+        return taskRepository.findPersonalByFilters(userId, status, priority, pageable)
                 .map(taskMapper::toDto);
     }
 
@@ -86,22 +86,22 @@ public class TaskServiceImpl implements TaskService {
     @Override
     public TaskDashboardResponse getDashBoardStatistics(Long userId) {
 
-        long totalTasks = taskRepository.countByCreatedBy(userId);
+        long totalTasks = taskRepository.countByCreatedByAndProjectIdIsNull(userId);
 
         long completedTasks =
-                taskRepository.countByCreatedByAndStatus(userId, TaskStatus.COMPLETED);
+                taskRepository.countByCreatedByAndProjectIdIsNullAndStatus(userId, TaskStatus.COMPLETED);
 
         long inProgressTasks =
-                taskRepository.countByCreatedByAndStatus(userId, TaskStatus.IN_PROGRESS);
+                taskRepository.countByCreatedByAndProjectIdIsNullAndStatus(userId, TaskStatus.IN_PROGRESS);
 
         long pendingTasks =
-                taskRepository.countByCreatedByAndStatus(userId, TaskStatus.TODO);
+                taskRepository.countByCreatedByAndProjectIdIsNullAndStatus(userId, TaskStatus.TODO);
 
         long highPriorityTasks =
-                taskRepository.countByCreatedByAndPriority(userId, TaskPriority.HIGH);
+                taskRepository.countByCreatedByAndProjectIdIsNullAndPriority(userId, TaskPriority.HIGH);
 
         long overdueTasks =
-                taskRepository.countByCreatedByAndDueDateBeforeAndStatusNot(
+                taskRepository.countByCreatedByAndProjectIdIsNullAndDueDateBeforeAndStatusNot(
                         userId,
                         LocalDate.now(),
                         TaskStatus.COMPLETED
@@ -119,7 +119,7 @@ public class TaskServiceImpl implements TaskService {
 
     // A task of another user is treated exactly like a task that does not exist.
     private Optional<TaskEntity> findOwnedTask(Long userId, Long id) {
-        return taskRepository.findByIdAndCreatedBy(id, userId);
+        return taskRepository.findByIdAndCreatedByAndProjectIdIsNull(id, userId);
     }
 
 }
