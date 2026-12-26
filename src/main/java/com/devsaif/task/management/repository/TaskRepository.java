@@ -6,6 +6,7 @@ import com.devsaif.task.management.entity.TaskStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -46,5 +47,35 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
             Long createdBy,
             LocalDate date,
             TaskStatus taskStatus
+    );
+
+    // ---------- project tasks ---------
+
+    @Query("""
+            SELECT t FROM TaskEntity t
+            WHERE t.projectId = :projectID
+            AND (:status IS NULL OR t.status = :status)
+            AND (:priority IS NULL OR t.priority = :priority)
+            AND (:assignedTo IS NULL OR t.assignedTo = :assignedTo)
+            """)
+    Page<TaskEntity> findProjectTasks(
+            @Param("projectId") Long projectId,
+            @Param("status") TaskStatus status,
+            @Param("priority") TaskPriority priority,
+            @Param("assignedTo") Long assignedTo,
+            Pageable pageable);
+
+    // A task is looked up together with its project, so a task id from another project is "not found".
+    Optional<TaskEntity> findByIdAndProjectId(Long id, Long projectId);
+
+    // Called before a member is removed or leaves: their tasks go back to "unassigned".
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            UPDATE TaskEntity t SET t.assignedTo = NULL
+            WHERE t.projectId = :projectId AND t.assignedTo = :userId
+            """)
+    int unassignTasksOf(
+            @Param("projectId") Long projectId,
+            @Param("userId") Long userId
     );
 }
