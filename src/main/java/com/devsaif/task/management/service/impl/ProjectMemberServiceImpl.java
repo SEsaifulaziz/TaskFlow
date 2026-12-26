@@ -11,6 +11,7 @@ import com.devsaif.task.management.exception.ConflictException;
 import com.devsaif.task.management.exception.ForbiddenOperationException;
 import com.devsaif.task.management.exception.ResourceNotFoundException;
 import com.devsaif.task.management.repository.ProjectMemberRepository;
+import com.devsaif.task.management.repository.TaskRepository;
 import com.devsaif.task.management.repository.UserRepository;
 import com.devsaif.task.management.service.ProjectAccessService;
 import com.devsaif.task.management.service.ProjectMemberService;
@@ -33,6 +34,7 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
     private final ProjectAccessService  accessService;
     private final ProjectMemberRepository memberRepository;
     private final UserRepository userRepository;
+    private final TaskRepository taskRepository;
 
 
     @Override
@@ -138,6 +140,10 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
                 throw new ForbiddenOperationException("You are not allowed to remove this member");
             }
         }
+
+        // The tasks of the member become unassigned first (the database does not allow
+        // removing a member who still has tasks assigned).
+        taskRepository.unassignTasksOf(projectId, targetId);
         memberRepository.delete(target);
     }
 
