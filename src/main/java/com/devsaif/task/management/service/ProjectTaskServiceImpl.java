@@ -32,6 +32,9 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
         accessService.requireMember(projectId ,userId);
         requireNotArchived(accessService.requireProject(projectId));
         TaskEntity task = mapper.toEntity(request);
+        task.setTitle(request.title().trim());
+        task.setProjectId(projectId);
+        task.setCreatedBy(userId);
 
         return ProjectTaskResponse.of(taskRepository.save(task));
     }
