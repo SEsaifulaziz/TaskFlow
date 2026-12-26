@@ -49,11 +49,11 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
             TaskStatus taskStatus
     );
 
-    // ---------- project tasks ---------
+    // ---------- project tasks ----------
 
     @Query("""
             SELECT t FROM TaskEntity t
-            WHERE t.projectId = :projectID
+            WHERE t.projectId = :projectId
             AND (:status IS NULL OR t.status = :status)
             AND (:priority IS NULL OR t.priority = :priority)
             AND (:assignedTo IS NULL OR t.assignedTo = :assignedTo)
@@ -63,7 +63,8 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
             @Param("status") TaskStatus status,
             @Param("priority") TaskPriority priority,
             @Param("assignedTo") Long assignedTo,
-            Pageable pageable);
+            Pageable pageable
+    );
 
     // A task is looked up together with its project, so a task id from another project is "not found".
     Optional<TaskEntity> findByIdAndProjectId(Long id, Long projectId);
@@ -74,8 +75,5 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
             UPDATE TaskEntity t SET t.assignedTo = NULL
             WHERE t.projectId = :projectId AND t.assignedTo = :userId
             """)
-    int unassignTasksOf(
-            @Param("projectId") Long projectId,
-            @Param("userId") Long userId
-    );
+    int unassignTasksOf(@Param("projectId") Long projectId, @Param("userId") Long userId);
 }
