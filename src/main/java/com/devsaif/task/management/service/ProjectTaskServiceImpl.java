@@ -12,6 +12,7 @@ import com.devsaif.task.management.repository.TaskRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.scheduling.config.Task;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -105,7 +106,15 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
 
     @Override
     public void deleteTask(Long userId, Long projectId, Long taskId) {
+        ProjectMemberEntity member = accessService.requireMember(projectId, userId);
+        requireNotArchived(accessService.requireProject(projectId));
+        TaskEntity task = findTask(projectId, taskId);
 
+        boolean allowed = member.getRole().canManageProject() || userId.equals(task.getCreatedBy());
+        if (!allowed) {
+            throw new ForbiddenOperationException("Only the creator, an admin or the owner can delete this task");
+        }
+        taskRepository.delete(task);
     }
 
     // A task id the belongs to another project is treated like a task that doesn't exist.
