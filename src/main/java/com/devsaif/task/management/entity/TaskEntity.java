@@ -58,6 +58,15 @@ public class TaskEntity {
     @Column(name = "created_by", nullable = false, updatable = false)
     private Long createdBy;
 
+    // The project the task belongs to. NULL means a personal task. Never changed after creation.
+    @Column(name = "project_id", updatable = false)
+    private Long projectId;
+
+    // The project member the task is assigned to. Only used when projectId is set.
+    @Column(name = "assigned_to")
+    private Long assignedTo;
+
+
     @PreUpdate
     public void onUpdate() {
         updatedAt = LocalDateTime.now(ZoneOffset.UTC);
