@@ -3,6 +3,7 @@ package com.devsaif.task.management.service;
 import com.devsaif.task.management.dto.request.TaskRequest;
 import com.devsaif.task.management.dto.response.ProjectTaskResponse;
 import com.devsaif.task.management.entity.*;
+import com.devsaif.task.management.exception.BadRequestException;
 import com.devsaif.task.management.exception.ConflictException;
 import com.devsaif.task.management.exception.ForbiddenOperationException;
 import com.devsaif.task.management.exception.ResourceNotFoundException;
@@ -90,7 +91,16 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
 
     @Override
     public ProjectTaskResponse assignTask(Long userId, Long projectId, Long taskId, Long assigneeId) {
-        return null;
+        accessService.requireMember(projectId, userId);
+        requireNotArchived(accessService.requireProject(projectId));
+        TaskEntity task = findTask(projectId, taskId);
+
+        if(assigneeId != null && !accessService.isMember(projectId, assigneeId)) {
+            throw new BadRequestException("The assignee must be a member of this project");
+        }
+        task.setAssignedTo(assigneeId);
+
+        return ProjectTaskResponse.of(taskRepository.save(task));
     }
 
     @Override
