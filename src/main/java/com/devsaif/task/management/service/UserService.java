@@ -1,6 +1,6 @@
 package com.devsaif.task.management.service;
 
-import com.devsaif.task.management.dto.UserResponse;
+import com.devsaif.task.management.dto.response.UserResponse;
 
 public interface UserService {
 

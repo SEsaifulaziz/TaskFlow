@@ -1,9 +1,9 @@
 package com.devsaif.task.management.service.impl;
 
-import com.devsaif.task.management.dto.AuthResponse;
-import com.devsaif.task.management.dto.LoginRequest;
-import com.devsaif.task.management.dto.RegisterRequest;
-import com.devsaif.task.management.dto.UserResponse;
+import com.devsaif.task.management.dto.response.AuthResponse;
+import com.devsaif.task.management.dto.request.LoginRequest;
+import com.devsaif.task.management.dto.request.RegisterRequest;
+import com.devsaif.task.management.dto.response.UserResponse;
 import com.devsaif.task.management.entity.UserEntity;
 import com.devsaif.task.management.exception.EmailAlreadyExistsException;
 import com.devsaif.task.management.exception.InvalidCredentialsException;
@@ -12,7 +12,6 @@ import com.devsaif.task.management.mapper.UserMapper;
 import com.devsaif.task.management.repository.UserRepository;
 import com.devsaif.task.management.service.AuthService;
 import com.devsaif.task.management.service.JwtTokenService;
-import org.apache.catalina.User;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

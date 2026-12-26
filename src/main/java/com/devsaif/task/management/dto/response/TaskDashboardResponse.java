@@ -1,4 +1,4 @@
-package com.devsaif.task.management.dto;
+package com.devsaif.task.management.dto.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
