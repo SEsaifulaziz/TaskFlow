@@ -171,6 +171,13 @@ public class ProjectInvitationServiceImpl implements ProjectInvitationService {
 
     @Override
     public void reject(Long userId, Long invitationId) {
+        ProjectInvitationEntity invitation = findMine(userId, invitationId);
+        LocalDateTime now = now();
+        requireOpen(invitation, now);
+
+        invitation.setStatus(InvitationsStatus.REJECTED);
+        invitation.setRespondedAt(now);
+        invitationRepository.save(invitation);
     }
 
 
