@@ -142,11 +142,43 @@ public class ProjectInvitationServiceImpl implements ProjectInvitationService {
 
     @Override
     public MemberResponse accept(Long userId, Long invitationId) {
-        return null;
+        ProjectInvitationEntity invitation = findMine(userId, invitationId);
+        LocalDateTime now  = now();
+        requireOpen(invitation, now);
+
+        ProjectEntity project = accessService.requireProject(invitation.getProjectId());
+        requireNotArchived(project);
+
+        UserEntity user = userRepository.findById(userId)
+                .filter(UserEntity::isEnabled)
+                .orElseThrow(() -> new ResourceNotFoundException("User with id " +userId+ " not found!"));
+        if(memberRepository.existsByProjectIdAndUserId(project.getId(), userId)) {
+            throw new ConflictException("You are already a member of this project");
+        }
+
+        ProjectMemberEntity member = memberRepository.save(ProjectMemberEntity.builder()
+                .projectId(project.getId())
+                .userId(userId)
+                .role(invitation.getRole())
+                .build());
+
+        invitation.setStatus(InvitationsStatus.ACCEPTED);
+        invitation.setRespondedAt(now);
+        invitationRepository.save(invitation);
+
+        return MemberResponse.of(member, user);
     }
 
     @Override
     public void reject(Long userId, Long invitationId) {
+    }
+
+
+    //Somebody else's invitation looks like it does not exist.
+    private ProjectInvitationEntity findMine(Long userId, Long invitationId){
+        return invitationRepository.findById(invitationId)
+                .filter(invitation -> invitation.getInvitedUserId().equals(userId))
+                .orElseThrow(() -> invitationNotFound(invitationId));
     }
 
     private List<InvitationResponse> toResponses(List<ProjectInvitationEntity> invitations,
