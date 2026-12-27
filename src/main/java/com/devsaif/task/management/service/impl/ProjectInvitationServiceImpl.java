@@ -128,8 +128,16 @@ public class ProjectInvitationServiceImpl implements ProjectInvitationService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<InvitationResponse> getMyInvitations(Long userId) {
-        return List.of();
+        LocalDateTime now = now();
+        List<ProjectInvitationEntity> invitations =  invitationRepository
+            .findByInvitedUserIdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(userId, InvitationsStatus.PENDING, now);;
+
+            List<Long> projectIds = invitations.stream().map(ProjectInvitationEntity::getProjectId).distinct().toList();
+            Map<Long, ProjectEntity> projects = projectRepository.findAllById(projectIds).stream()
+                    .collect(Collectors.toMap(ProjectEntity::getId, Function.identity()));
+            return toResponses(invitations, projects, now);
     }
 
     @Override
