@@ -112,7 +112,19 @@ public class ProjectInvitationServiceImpl implements ProjectInvitationService {
 
     @Override
     public void revoke(Long actorId, Long projectId, Long invitationId) {
+        ProjectMemberEntity actor = accessService.requireMember(projectId, actorId);
+        if(!actor.getRole().canManageProject()) {
+            throw new ForbiddenOperationException("Only the owner or an admin can revoke an invitation");
+        }
 
+
+        ProjectInvitationEntity invitation = invitationRepository.findByIdAndProjectId(invitationId, projectId)
+                .orElseThrow(() -> invitationNotFound(invitationId));
+        requireOpen(invitation, now());
+
+        invitation.setStatus(InvitationsStatus.REVOKED);
+        invitation.setRespondedAt(now());
+        invitationRepository.save(invitation);
     }
 
     @Override
@@ -148,6 +160,17 @@ public class ProjectInvitationServiceImpl implements ProjectInvitationService {
                         users.get(invitation.getInvitedUserId()),
                         users.get(invitation.getInvitedBy()),
                         now)).toList();
+    }
+
+
+    // Only a pending invitation that has not run out can still be answered or revoked.
+    private void requireOpen(ProjectInvitationEntity invitation, LocalDateTime now) {
+        if(invitation.isExpired(now)) {
+            throw new ConflictException("This invitation has expired");
+        }
+        if(invitation.getStatus() != InvitationsStatus.PENDING) {
+            throw new ConflictException("This invitation is already " +invitation.getStatus().name().toLowerCase(Locale.ROOT));
+        }
     }
 
     private void requireNotArchived(ProjectEntity project) {
