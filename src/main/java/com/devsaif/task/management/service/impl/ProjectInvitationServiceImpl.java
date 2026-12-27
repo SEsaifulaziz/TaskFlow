@@ -106,7 +106,7 @@ public class ProjectInvitationServiceImpl implements ProjectInvitationService {
 
         LocalDateTime now  = now();
         List<ProjectInvitationEntity> invitations = invitationRepository
-                .findByInvitedUserIdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(projectId, InvitationsStatus.PENDING, now);
+                .findByProjectIdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(projectId, InvitationsStatus.PENDING, now);
         return toResponses(invitations, Map.of(projectId, project), now);
     }
 
