@@ -1,6 +1,5 @@
 package com.devsaif.task.management.controller;
 
-import com.devsaif.task.management.dto.request.AddMemberRequest;
 import com.devsaif.task.management.dto.request.ChangeRoleRequest;
 import com.devsaif.task.management.dto.request.TransferOwnerShipRequest;
 import com.devsaif.task.management.dto.response.MemberResponse;
@@ -8,7 +7,6 @@ import com.devsaif.task.management.service.ProjectMemberService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -18,7 +16,7 @@ import java.util.List;
 
 @Tag(
         name = "Project member",
-        description = "Add, remove and change the roles of the people in a project"
+        description = "List, remove and change the roles of the people in a project (people join through invitations)"
 )
 @RestController
 @RequiredArgsConstructor
@@ -26,15 +24,6 @@ import java.util.List;
 public class ProjectMemberController {
 
     private final ProjectMemberService memberService;
-
-    @PostMapping("members")
-    public ResponseEntity<MemberResponse> addMember(@AuthenticationPrincipal Jwt jwt,
-                                                    @PathVariable Long projectId,
-                                                    @Valid @RequestBody AddMemberRequest request) {
-        return ResponseEntity
-                .status(HttpStatus.CREATED)
-                .body(memberService.addMember(userId(jwt), projectId, request));
-    }
 
     @GetMapping("/members")
     public ResponseEntity<List<MemberResponse>> getMembers(@AuthenticationPrincipal Jwt jwt,
