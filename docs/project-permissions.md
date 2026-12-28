@@ -16,8 +16,9 @@ cannot be probed. A member who lacks the right for an action gets **403 Forbidde
 |---|---|---|---|
 | See the project and its members | yes | yes | yes |
 | Rename / edit the project | yes | yes | no |
-| Add a member (role MEMBER) | yes | yes | no |
-| Add an admin | yes | no | no |
+| Invite a person as MEMBER | yes | yes | no |
+| Invite a person as ADMIN | yes | no | no |
+| See / revoke the project's pending invitations | yes | yes | no |
 | Remove a member | yes | yes | no |
 | Remove an admin | yes | no | no |
 | Change a member's role | yes | no | no |
@@ -51,12 +52,30 @@ A task never moves between a project and your personal list.
   unique index (migration V6); the service never creates a second one.
 - The owner cannot be removed, cannot leave, and cannot have the role changed. The owner transfers ownership
   to another member first; the old owner then becomes an `ADMIN`.
-- Nobody can be given the `OWNER` role through "add member" or "change role". Only "transfer ownership" does that.
+- Nobody can be given the `OWNER` role through an invitation or "change role". Only "transfer ownership" does that.
 - A user can be in a project only once (unique `project_id, user_id`).
 - An **archived** project is read-only: no edits and no member changes, except that a member may still leave.
   Only the owner can restore it. Projects are never deleted from the API.
 
-## Temporary shortcut: adding members
+## Invitations
 
-For now an owner or admin adds an existing, enabled user directly by **email**. This is replaced by invitations
-(the invited user accepts or rejects) in a later step, as described in the design.
+The only way into a project. There is no "add a member directly" any more.
+
+1. An owner or admin invites a **registered, enabled** user by email, with the role `MEMBER` (default) or `ADMIN`
+   (only the owner can invite an admin). `OWNER` cannot be invited.
+2. The invited user sees it in `GET /api/invitations` and **accepts** (a `project_members` row is created with the
+   invited role) or **rejects**.
+3. An owner or admin can **revoke** an invitation that is still pending.
+
+| Rule | Result |
+|---|---|
+| Invitations stay valid for 7 days | afterwards the invitation shows as `EXPIRED` and cannot be accepted (409) |
+| Only one pending invitation per project and person | a second one gives 409 (the database enforces it with a generated column, V8) |
+| The person is already a member | 409 |
+| The project is archived | inviting and accepting give 409 |
+| Somebody else's invitation id | 404 |
+| An invitation that was already accepted, rejected, revoked or expired | 409 when you answer or revoke it |
+
+Expiry is checked when the invitation is read or answered. No background job changes the status in the database;
+an old pending row is closed (set to `EXPIRED`) the next time the same person is invited again.
+Invitations for people who have no account yet, e-mails and join requests come in later steps.

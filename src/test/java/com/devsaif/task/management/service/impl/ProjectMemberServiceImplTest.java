@@ -1,6 +1,5 @@
 package com.devsaif.task.management.service.impl;
 
-import com.devsaif.task.management.dto.request.AddMemberRequest;
 import com.devsaif.task.management.dto.response.MemberResponse;
 import com.devsaif.task.management.entity.ProjectEntity;
 import com.devsaif.task.management.entity.ProjectMemberEntity;
@@ -108,102 +107,6 @@ class ProjectMemberServiceImplTest {
         assertThrows(ResourceNotFoundException.class, () -> service.getMembers(ACTOR_ID, PROJECT_ID));
 
         verify(memberRepository, never()).findByProjectId(any());
-    }
-
-    // ---------- add ----------
-
-    @Test
-    void shouldLetAnAdminAddAMemberByEmail() {
-        actorIs(ProjectRole.ADMIN);
-        when(userRepository.findByEmail("sara@example.com")).thenReturn(Optional.of(user(OTHER_ID, "sara@example.com")));
-        when(memberRepository.existsByProjectIdAndUserId(PROJECT_ID, OTHER_ID)).thenReturn(false);
-        when(memberRepository.save(any(ProjectMemberEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        MemberResponse response = service.addMember(ACTOR_ID, PROJECT_ID, new AddMemberRequest("  Sara@Example.com ", null));
-
-        assertEquals(OTHER_ID, response.userId());
-        assertEquals(ProjectRole.MEMBER, response.role());
-    }
-
-    @Test
-    void shouldLetTheOwnerAddAnAdmin() {
-        actorIs(ProjectRole.OWNER);
-        when(userRepository.findByEmail("sara@example.com")).thenReturn(Optional.of(user(OTHER_ID, "sara@example.com")));
-        when(memberRepository.existsByProjectIdAndUserId(PROJECT_ID, OTHER_ID)).thenReturn(false);
-        when(memberRepository.save(any(ProjectMemberEntity.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        MemberResponse response = service.addMember(ACTOR_ID, PROJECT_ID,
-                new AddMemberRequest("sara@example.com", ProjectRole.ADMIN));
-
-        assertEquals(ProjectRole.ADMIN, response.role());
-    }
-
-    @Test
-    void shouldNotLetAnAdminAddAnAdmin() {
-        actorIs(ProjectRole.ADMIN);
-
-        assertThrows(ForbiddenOperationException.class, () -> service.addMember(ACTOR_ID, PROJECT_ID,
-                new AddMemberRequest("sara@example.com", ProjectRole.ADMIN)));
-
-        verify(memberRepository, never()).save(any(ProjectMemberEntity.class));
-    }
-
-    @Test
-    void shouldNotLetAPlainMemberAddAnyone() {
-        actorIs(ProjectRole.MEMBER);
-
-        assertThrows(ForbiddenOperationException.class, () -> service.addMember(ACTOR_ID, PROJECT_ID,
-                new AddMemberRequest("sara@example.com", null)));
-
-        verify(memberRepository, never()).save(any(ProjectMemberEntity.class));
-    }
-
-    @Test
-    void shouldNotAddASecondOwner() {
-        actorIs(ProjectRole.OWNER);
-
-        assertThrows(BadRequestException.class, () -> service.addMember(ACTOR_ID, PROJECT_ID,
-                new AddMemberRequest("sara@example.com", ProjectRole.OWNER)));
-    }
-
-    @Test
-    void shouldReportNotFoundForAnUnknownEmail() {
-        actorIs(ProjectRole.OWNER);
-        when(userRepository.findByEmail("nobody@example.com")).thenReturn(Optional.empty());
-
-        assertThrows(ResourceNotFoundException.class, () -> service.addMember(ACTOR_ID, PROJECT_ID,
-                new AddMemberRequest("nobody@example.com", null)));
-    }
-
-    @Test
-    void shouldNotAddADisabledUser() {
-        actorIs(ProjectRole.OWNER);
-        UserEntity disabled = user(OTHER_ID, "sara@example.com");
-        disabled.setEnabled(false);
-        when(userRepository.findByEmail("sara@example.com")).thenReturn(Optional.of(disabled));
-
-        assertThrows(ResourceNotFoundException.class, () -> service.addMember(ACTOR_ID, PROJECT_ID,
-                new AddMemberRequest("sara@example.com", null)));
-    }
-
-    @Test
-    void shouldNotAddSomeoneWhoIsAlreadyAMember() {
-        actorIs(ProjectRole.OWNER);
-        when(userRepository.findByEmail("sara@example.com")).thenReturn(Optional.of(user(OTHER_ID, "sara@example.com")));
-        when(memberRepository.existsByProjectIdAndUserId(PROJECT_ID, OTHER_ID)).thenReturn(true);
-
-        assertThrows(ConflictException.class, () -> service.addMember(ACTOR_ID, PROJECT_ID,
-                new AddMemberRequest("sara@example.com", null)));
-
-        verify(memberRepository, never()).save(any(ProjectMemberEntity.class));
-    }
-
-    @Test
-    void shouldNotAddMembersToAnArchivedProject() {
-        actorIs(ProjectRole.OWNER, true);
-
-        assertThrows(ConflictException.class, () -> service.addMember(ACTOR_ID, PROJECT_ID,
-                new AddMemberRequest("sara@example.com", null)));
     }
 
     // ---------- change role ----------

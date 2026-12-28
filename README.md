@@ -50,10 +50,15 @@ Public endpoints: register, login, Swagger UI and `/actuator/health`. Everything
 | POST | `/api/projects/{projectId}/archive` | Archive (owner) |
 | POST | `/api/projects/{projectId}/unarchive` | Restore (owner) |
 | GET | `/api/projects/{projectId}/members` | List members |
-| POST | `/api/projects/{projectId}/members` | Add a member by email (owner, admin) |
 | PUT | `/api/projects/{projectId}/members/{userId}/role` | Change a role (owner) |
 | DELETE | `/api/projects/{projectId}/members/{userId}` | Remove a member, or leave (yourself) |
 | POST | `/api/projects/{projectId}/transfer-ownership` | Make another member the owner (owner) |
+| POST | `/api/projects/{projectId}/invitations` | Invite a registered user by email (owner, admin; only the owner can invite an admin) |
+| GET | `/api/projects/{projectId}/invitations` | Pending invitations of the project (owner, admin) |
+| DELETE | `/api/projects/{projectId}/invitations/{invitationId}` | Revoke a pending invitation (owner, admin) |
+| GET | `/api/invitations` | Invitations waiting for you |
+| POST | `/api/invitations/{invitationId}/accept` | Accept: you become a member with the invited role |
+| POST | `/api/invitations/{invitationId}/reject` | Reject (204) |
 | POST | `/api/projects/{projectId}/tasks` | Create a task in a project (any member) |
 | GET | `/api/projects/{projectId}/tasks?status=&priority=&assignedTo=&page=&size=` | List the project's tasks |
 | GET | `/api/projects/{projectId}/tasks/{taskId}` | One task |
@@ -65,12 +70,14 @@ Public endpoints: register, login, Swagger UI and `/actuator/health`. Everything
 Personal tasks (`/api/tasks`) belong to the account that created them; another user's task id returns 404. Project roles and
 who may do what are in [docs/project-permissions.md](docs/project-permissions.md).
 
-**Upgrading an existing database:** V7 only adds two nullable columns, so existing tasks stay personal.
+**Upgrading an existing database:** V7 only adds two nullable columns, so existing tasks stay personal. V8 only creates the
+`project_invitations` table. Nothing else changes in the database, but `POST /api/projects/{projectId}/members` no longer
+exists: people join a project through an invitation.
 
 Earlier upgrade note: migration V4 gives old tasks to the earliest registered account. If no
 account exists yet, old tasks are deleted because they cannot belong to anyone.
 
 ## Roadmap
 
-Invitations, task soft delete, comments, activity history,
+Task soft delete, comments, activity history,
 notifications, hardening (refresh tokens, rate limiting, CORS), analytics, Docker and CI/CD. See the development life cycle document.
