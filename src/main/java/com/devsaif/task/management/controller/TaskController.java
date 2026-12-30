@@ -3,6 +3,7 @@ package com.devsaif.task.management.controller;
 import com.devsaif.task.management.dto.response.TaskDashboardResponse;
 import com.devsaif.task.management.dto.request.TaskRequest;
 import com.devsaif.task.management.dto.response.TaskResponse;
+import com.devsaif.task.management.dto.response.TrashedTaskResponse;
 import com.devsaif.task.management.entity.TaskPriority;
 import com.devsaif.task.management.entity.TaskStatus;
 import com.devsaif.task.management.service.TaskService;
@@ -18,6 +19,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 
 @Tag(
@@ -68,6 +71,18 @@ public class TaskController {
     public ResponseEntity<TaskResponse> getById(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id){
         TaskResponse task = taskService.getTaskById(userId(jwt), id);
         return ResponseEntity.ok(task);
+    }
+
+    // Deleted tasks. Declared before "/{id}" only for readability; Spring always prefers the fixed path.
+    @GetMapping("/trash")
+    public ResponseEntity<List<TrashedTaskResponse>> getTrash(@AuthenticationPrincipal Jwt jwt){
+        return ResponseEntity.ok(taskService.getTrash(userId(jwt)));
+    }
+
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<TaskResponse> restoreTask(@AuthenticationPrincipal Jwt jwt,
+                                                    @PathVariable Long id) {
+        return ResponseEntity.ok(taskService.restoreTask(userId(jwt), id));
     }
 
     @PutMapping("/{id}")
