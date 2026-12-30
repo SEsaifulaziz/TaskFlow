@@ -1,7 +1,8 @@
-package com.devsaif.task.management.service;
+package com.devsaif.task.management.service.impl;
 
 import com.devsaif.task.management.dto.request.TaskRequest;
 import com.devsaif.task.management.dto.response.ProjectTaskResponse;
+import com.devsaif.task.management.dto.response.TrashedTaskResponse;
 import com.devsaif.task.management.entity.*;
 import com.devsaif.task.management.exception.BadRequestException;
 import com.devsaif.task.management.exception.ConflictException;
@@ -9,12 +10,15 @@ import com.devsaif.task.management.exception.ForbiddenOperationException;
 import com.devsaif.task.management.exception.ResourceNotFoundException;
 import com.devsaif.task.management.mapper.TaskMapper;
 import com.devsaif.task.management.repository.TaskRepository;
+import com.devsaif.task.management.service.ProjectAccessService;
+import com.devsaif.task.management.service.ProjectTaskService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.scheduling.config.Task;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 
 @Service
@@ -117,7 +121,31 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
         if (!allowed) {
             throw new ForbiddenOperationException("Only the creator, an admin or the owner can delete this task");
         }
+        task.moveToTrash(userId);
         taskRepository.delete(task);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TrashedTaskResponse> getTrash(Long userId, Long projectId) {
+        accessService.requireMember(projectId, userId);
+        return taskRepository.findProjectTrash(projectId).stream()
+                .map(TrashedTaskResponse::of)
+                .toList();
+    }
+
+    @Override
+    public ProjectTaskResponse restoreTask(Long userId, Long projectId, Long taskId) {
+        ProjectMemberEntity member = accessService.requireMember(projectId, userId);
+        requireNotArchived(accessService.requireProject(projectId));
+        TaskEntity task = taskRepository.findProjectTrashed(taskId, projectId)
+                .orElseThrow(() -> new ResourceNotFoundException("Task with id " +taskId+ " is not in the trash"));
+        boolean allowed = member.getRole().canManageProject() || userId.equals(task.getCreatedBy());
+        if(!allowed) {
+            throw new ForbiddenOperationException("Only the creator, an admin or the owner can restore this task");
+        }
+        task.restoreFromTrash();
+        return ProjectTaskResponse.of(taskRepository.save(task));
     }
 
     // A task id the belongs to another project is treated like a task that doesn't exist.
