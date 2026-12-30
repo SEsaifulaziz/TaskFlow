@@ -269,7 +269,10 @@ public class TaskServiceImplTest {
 
         // Assert
         verify(taskRepository).findByIdAndCreatedByAndProjectIdIsNull(taskId, USER_ID);
-        verify(taskRepository).delete(taskEntity);
+        // deleting moves the task to the trash, it does not remove the row
+        verify(taskEntity).moveToTrash(USER_ID);
+        verify(taskRepository).save(taskEntity);
+        verify(taskRepository, never()).delete(any(TaskEntity.class));
     }
 
     @Test
@@ -293,7 +296,7 @@ public class TaskServiceImplTest {
 
         verify(taskRepository).findByIdAndCreatedByAndProjectIdIsNull(taskId, USER_ID);
 
-        verify(taskRepository, never()).delete(any(TaskEntity.class));
+        verify(taskRepository, never()).save(any(TaskEntity.class));
     }
 
     @Test
