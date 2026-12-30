@@ -3,10 +3,13 @@ package com.devsaif.task.management.service;
 
 import com.devsaif.task.management.dto.request.TaskRequest;
 import com.devsaif.task.management.dto.response.ProjectTaskResponse;
+import com.devsaif.task.management.dto.response.TrashedTaskResponse;
 import com.devsaif.task.management.entity.TaskPriority;
 import com.devsaif.task.management.entity.TaskStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+
+import java.util.List;
 
 /**
  * Tasks inside a project. Every method takes the id of the signed-in user.
@@ -31,4 +34,10 @@ public interface ProjectTaskService {
     ProjectTaskResponse assignTask(Long userId, Long projectId, Long taskId, Long assigneeId);
 
     void deleteTask(Long userId, Long projectId, Long taskId);
+
+    // The deleted task of the project, newest deletion first (any number).
+    List<TrashedTaskResponse> getTrash(Long userId, Long projectId);
+
+    // Takes the task out of the trash (creator, admin, owner).
+    ProjectTaskResponse restoreTask(Long userId, Long projectId, Long taskId);
 }
