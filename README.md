@@ -2,15 +2,15 @@
 
 TaskFlow is a multi-user task and project management application designed to help individuals and teams organize tasks, collaborate through projects, and track their progress.
 
-## Project Repositories
+## Repository Structure
 
-TaskFlow is organized into separate repositories:
+TaskFlow is maintained in a single repository containing the application components and shared documentation.
 
-| Component | Repository | Description |
-|---|---|---|
-| Main repository | [TaskFlow](https://github.com/SEsaifulaziz/TaskFlow) | Project documentation and submodule configuration |
-| Backend | [taskflow-backend](https://github.com/SEsaifulaziz/taskflow-backend) | Spring Boot REST API |
-| Frontend | Coming soon | Frontend application |
+| Component | Description |
+|---|---|
+| Backend | Spring Boot REST API |
+| Frontend | Frontend application (planned) |
+| Docs | Project documentation |
 
 ## Architecture
 
@@ -18,11 +18,15 @@ TaskFlow is organized into separate repositories:
 TaskFlow/
 ├── .github/
 │   └── workflows/
+├── backend/
+│   ├── src/
+│   ├── docs/
+│   ├── pom.xml
+│   └── README.md
 ├── docs/
 │   └── project-permissions.md
-├── backend/       # Backend Git submodule
-├── frontend/      # Frontend Git submodule (planned)
-├── .gitmodules
+├── frontend/       # Planned
+├── .gitignore
 └── README.md
 ```
 
@@ -50,28 +54,30 @@ TaskFlow/
 - MapStruct
 - Maven
 
+**Frontend**
+
+Frontend development is planned.
+
 ## Getting Started
 
-### Clone the complete project
-
-Use recursive cloning to download the root repository and its submodules:
+### Clone the repository
 
 ```bash
-git clone --recurse-submodules https://github.com/SEsaifulaziz/TaskFlow.git
+git clone https://github.com/SEsaifulaziz/TaskFlow.git
 cd TaskFlow
-```
-
-If you already cloned the repository without submodules:
-
-```bash
-git submodule update --init --recursive
 ```
 
 ### Backend Setup
 
-The backend has its own README containing the environment configuration, database setup, API documentation, and instructions for running the application.
+The backend is located in the `backend/` directory.
 
-See [Backend Repository](https://github.com/SEsaifulaziz/taskflow-backend).
+```bash
+cd backend
+```
+
+The backend README contains instructions for environment configuration, database setup, API documentation, and running the application.
+
+See [Backend README](backend/README.md).
 
 ## Documentation
 
@@ -79,6 +85,8 @@ See [Backend Repository](https://github.com/SEsaifulaziz/taskflow-backend).
 
 ## Development
 
-The root repository manages the overall project structure and shared documentation. Backend and frontend development are maintained independently in their respective repositories.
+TaskFlow uses a single repository to manage the application components and shared documentation.
+
+The backend and frontend are organized into separate directories within the root repository.
 
 Contributions and improvements are welcome.
