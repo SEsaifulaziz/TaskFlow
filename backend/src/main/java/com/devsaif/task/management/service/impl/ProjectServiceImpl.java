@@ -2,6 +2,8 @@ package com.devsaif.task.management.service.impl;
 
 import com.devsaif.task.management.dto.request.ProjectRequest;
 import com.devsaif.task.management.dto.response.ProjectResponse;
+import com.devsaif.task.management.entity.ActivityAction;
+import com.devsaif.task.management.entity.ActivityTargetType;
 import com.devsaif.task.management.entity.ProjectEntity;
 import com.devsaif.task.management.entity.ProjectMemberEntity;
 import com.devsaif.task.management.entity.ProjectRole;
@@ -10,6 +12,7 @@ import com.devsaif.task.management.exception.ForbiddenOperationException;
 import com.devsaif.task.management.mapper.ProjectMapper;
 import com.devsaif.task.management.repository.ProjectMemberRepository;
 import com.devsaif.task.management.repository.ProjectRepository;
+import com.devsaif.task.management.service.ActivityLogService;
 import com.devsaif.task.management.service.ProjectAccessService;
 import com.devsaif.task.management.service.ProjectService;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +35,7 @@ public class ProjectServiceImpl implements ProjectService {
     private final ProjectMemberRepository memberRepository;
     private final ProjectAccessService accessService;
     private final ProjectMapper projectMapper;
+    private final ActivityLogService activityLog;
 
     @Override
     @Transactional
@@ -49,6 +53,8 @@ public class ProjectServiceImpl implements ProjectService {
                 .role(ProjectRole.OWNER)
                 .build());
 
+        activityLog.record(saved.getId(), userId, ActivityAction.PROJECT_CREATED, ActivityTargetType.PROJECT,
+                saved.getId(), null, "created the project \"" + saved.getName() + "\"");
         return ProjectResponse.of(saved, ProjectRole.OWNER);
     }
 
@@ -81,6 +87,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional
     public ProjectResponse updateProject(Long userId, Long projectId, ProjectRequest request) {
         ProjectMemberEntity member = accessService.requireMember(projectId, userId);
         if(!member.getRole().canManageProject()) {
@@ -91,11 +98,14 @@ public class ProjectServiceImpl implements ProjectService {
 
         project.setName(request.name().trim());
         project.setDescription(request.description());
-
-        return ProjectResponse.of(projectRepository.save(project), member.getRole());
+        ProjectEntity saved = projectRepository.save(project);
+        activityLog.record(projectId, userId, ActivityAction.PROJECT_UPDATED, ActivityTargetType.PROJECT,
+                projectId, null, "updated the project \"" + saved.getName() + "\"");
+        return ProjectResponse.of(saved, member.getRole());
     }
 
     @Override
+    @Transactional
     public ProjectResponse archivedProject(Long userId, Long projectId) {
         ProjectMemberEntity member = requireOwner(projectId, userId, "Only the owner can archive the project");
         ProjectEntity project = accessService.requireProject(projectId);
@@ -104,11 +114,14 @@ public class ProjectServiceImpl implements ProjectService {
         }
         project.setArchived(true);
         project.setArchivedAt(LocalDateTime.now(ZoneOffset.UTC));
-
-        return ProjectResponse.of(projectRepository.save(project), member.getRole());
+        ProjectEntity saved = projectRepository.save(project);
+        activityLog.record(projectId, userId, ActivityAction.PROJECT_ARCHIVED, ActivityTargetType.PROJECT,
+                projectId, null, "archived the project");
+        return ProjectResponse.of(saved, member.getRole());
     }
 
     @Override
+    @Transactional
     public ProjectResponse unarchiveProject(Long userId, Long projectId) {
         ProjectMemberEntity member = requireOwner(projectId, userId, "Only the owner can restore the project");
         ProjectEntity project = accessService.requireProject(projectId);
@@ -117,8 +130,10 @@ public class ProjectServiceImpl implements ProjectService {
         }
         project.setArchived(false);
         project.setArchivedAt(null);
-
-        return ProjectResponse.of(projectRepository.save(project), member.getRole());
+        ProjectEntity saved = projectRepository.save(project);
+        activityLog.record(projectId, userId, ActivityAction.PROJECT_RESTORED, ActivityTargetType.PROJECT,
+                projectId, null, "restored the project");
+        return ProjectResponse.of(saved, member.getRole());
     }
 
 
