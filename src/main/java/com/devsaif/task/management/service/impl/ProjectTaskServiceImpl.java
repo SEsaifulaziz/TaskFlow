@@ -122,7 +122,7 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
             throw new ForbiddenOperationException("Only the creator, an admin or the owner can delete this task");
         }
         task.moveToTrash(userId);
-        taskRepository.delete(task);
+        taskRepository.save(task);
     }
 
     @Override
