@@ -10,6 +10,7 @@ import com.devsaif.task.management.exception.ForbiddenOperationException;
 import com.devsaif.task.management.exception.ResourceNotFoundException;
 import com.devsaif.task.management.mapper.TaskMapper;
 import com.devsaif.task.management.repository.TaskRepository;
+import com.devsaif.task.management.service.ActivityLogService;
 import com.devsaif.task.management.service.ProjectAccessService;
 import com.devsaif.task.management.service.ProjectTaskService;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,7 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
     private final TaskRepository taskRepository;
     private final ProjectAccessService accessService;
     private final TaskMapper mapper;
+    private final ActivityLogService activityLog;
 
 
     @Override
@@ -40,7 +42,9 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
         task.setProjectId(projectId);
         task.setCreatedBy(userId);
 
-        return ProjectTaskResponse.of(taskRepository.save(task));
+        TaskEntity saved = taskRepository.save(task);
+        record(projectId, userId, ActivityAction.TASK_CREATED, saved, null, "created task " + quote(saved));
+        return ProjectTaskResponse.of(saved);
     }
 
     @Override
@@ -83,7 +87,9 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
             task.setPriority(request.priority());
         }
 
-        return ProjectTaskResponse.of(taskRepository.save(task));
+        TaskEntity saved = taskRepository.save(task);
+        record(ProjectId, userId, ActivityAction.TASK_UPDATED, saved, null, "edited task " + quote(saved));
+        return ProjectTaskResponse.of(saved);
     }
 
     @Override
@@ -92,9 +98,13 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
         requireNotArchived(accessService.requireProject(projectId));
         TaskEntity task = findTask(projectId, taskId);
 
+        TaskStatus oldStatus = task.getStatus();
         task.setStatus(status);
 
-        return ProjectTaskResponse.of(taskRepository.save(task));
+        TaskEntity saved = taskRepository.save(task);
+        record(projectId, userId, ActivityAction.TASK_STATUS_CHANGED, saved, null,
+                "changed the status of task " + quote(saved) + " from " + oldStatus + " to " + status);
+        return ProjectTaskResponse.of(saved);
     }
 
     @Override
@@ -106,9 +116,18 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
         if(assigneeId != null && !accessService.isMember(projectId, assigneeId)) {
             throw new BadRequestException("The assignee must be a member of this project");
         }
+        Long previousAssignee = task.getAssignedTo();
         task.setAssignedTo(assigneeId);
 
-        return ProjectTaskResponse.of(taskRepository.save(task));
+        TaskEntity saved = taskRepository.save(task);
+        if (assigneeId != null) {
+            record(projectId, userId, ActivityAction.TASK_ASSIGNED, saved, assigneeId,
+                    "assigned task " + quote(saved) + " to " + ActivityLogService.USER_PLACEHOLDER);
+        } else if (previousAssignee != null) {
+            record(projectId, userId, ActivityAction.TASK_UNASSIGNED, saved, previousAssignee,
+                    "unassigned task " + quote(saved) + " from " + ActivityLogService.USER_PLACEHOLDER);
+        }
+        return ProjectTaskResponse.of(saved);
     }
 
     @Override
@@ -123,6 +142,7 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
         }
         task.moveToTrash(userId);
         taskRepository.save(task);
+        record(projectId, userId, ActivityAction.TASK_DELETED, task, null, "deleted task " + quote(task));
     }
 
     @Override
@@ -139,19 +159,30 @@ public class ProjectTaskServiceImpl implements ProjectTaskService {
         ProjectMemberEntity member = accessService.requireMember(projectId, userId);
         requireNotArchived(accessService.requireProject(projectId));
         TaskEntity task = taskRepository.findProjectTrashed(taskId, projectId)
-                .orElseThrow(() -> new ResourceNotFoundException("Task with id " +taskId+ " is not in the trash"));
+                .orElseThrow(() -> new ResourceNotFoundException("Task with id " + taskId + " is not in the trash"));
         boolean allowed = member.getRole().canManageProject() || userId.equals(task.getCreatedBy());
-        if(!allowed) {
+        if (!allowed) {
             throw new ForbiddenOperationException("Only the creator, an admin or the owner can restore this task");
         }
         task.restoreFromTrash();
-        return ProjectTaskResponse.of(taskRepository.save(task));
+        TaskEntity saved = taskRepository.save(task);
+        record(projectId, userId, ActivityAction.TASK_RESTORED, saved, null, "restored task " + quote(saved));
+        return ProjectTaskResponse.of(saved);
+    }
+
+    private void record(Long projectId, Long actorId, ActivityAction action, TaskEntity task,
+                        Long relatedUserId, String summary) {
+        activityLog.record(projectId, actorId, action, ActivityTargetType.TASK, task.getId(), relatedUserId, summary);
+    }
+
+    private String quote(TaskEntity task) {
+        return "\"" + task.getTitle() + "\"";
     }
 
     // A task id the belongs to another project is treated like a task that doesn't exist.
     private TaskEntity findTask(Long projectId, Long taskId) {
         return taskRepository.findByIdAndProjectId(taskId, projectId)
-                .orElseThrow(() -> new ResourceNotFoundException("Task with id" +taskId+ " not found!"));
+                .orElseThrow(() -> new ResourceNotFoundException("Task with id " + taskId + " not found"));
     }
 
     // An archived project is read-only until its owner restores it.
