@@ -74,7 +74,7 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public TaskResponse restoreTask(Long userId, Long id) {
-        TaskEntity task = taskRepository.findProjectTrashed(id, userId)
+        TaskEntity task = taskRepository.findPersonalTrashed(id, userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Task with id " +id+ " not found!"));
         task.restoreFromTrash();
         return taskMapper.toDto(taskRepository.save(task));
