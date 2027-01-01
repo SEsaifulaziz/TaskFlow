@@ -12,6 +12,7 @@ import com.devsaif.task.management.repository.ProjectInvitationRepository;
 import com.devsaif.task.management.repository.ProjectMemberRepository;
 import com.devsaif.task.management.repository.ProjectRepository;
 import com.devsaif.task.management.repository.UserRepository;
+import com.devsaif.task.management.service.ActivityLogService;
 import com.devsaif.task.management.service.ProjectAccessService;
 import com.devsaif.task.management.service.ProjectInvitationService;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,7 @@ public class ProjectInvitationServiceImpl implements ProjectInvitationService {
     private final ProjectMemberRepository memberRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final ActivityLogService activityLog;
 
     @Override
     public InvitationResponse invite(Long actorId, Long projectId, InviteRequest request) {
@@ -91,6 +93,8 @@ public class ProjectInvitationServiceImpl implements ProjectInvitationService {
 
         UserEntity inviter = userRepository.findById(actorId)
                 .orElseThrow(() -> new ResourceNotFoundException("User with id " +actorId+ " not found!"));
+        activityLog.record(projectId, actorId, ActivityAction.MEMBER_INVITED, ActivityTargetType.INVITATION,
+                saved.getId(), invited.getId(), "invited " + ActivityLogService.USER_PLACEHOLDER + " as " + role);
         return InvitationResponse.of(saved, project, invited, inviter, now);
     }
 
@@ -125,6 +129,8 @@ public class ProjectInvitationServiceImpl implements ProjectInvitationService {
         invitation.setStatus(InvitationsStatus.REVOKED);
         invitation.setRespondedAt(now());
         invitationRepository.save(invitation);
+        activityLog.record(projectId, actorId, ActivityAction.INVITATION_REVOKED, ActivityTargetType.INVITATION,
+                invitation.getId(), invitation.getInvitedUserId(), "revoked the invitation of " + ActivityLogService.USER_PLACEHOLDER);
     }
 
     @Override
@@ -132,12 +138,12 @@ public class ProjectInvitationServiceImpl implements ProjectInvitationService {
     public List<InvitationResponse> getMyInvitations(Long userId) {
         LocalDateTime now = now();
         List<ProjectInvitationEntity> invitations =  invitationRepository
-            .findByInvitedUserIdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(userId, InvitationsStatus.PENDING, now);;
+                .findByInvitedUserIdAndStatusAndExpiresAtAfterOrderByCreatedAtDesc(userId, InvitationsStatus.PENDING, now);;
 
-            List<Long> projectIds = invitations.stream().map(ProjectInvitationEntity::getProjectId).distinct().toList();
-            Map<Long, ProjectEntity> projects = projectRepository.findAllById(projectIds).stream()
-                    .collect(Collectors.toMap(ProjectEntity::getId, Function.identity()));
-            return toResponses(invitations, projects, now);
+        List<Long> projectIds = invitations.stream().map(ProjectInvitationEntity::getProjectId).distinct().toList();
+        Map<Long, ProjectEntity> projects = projectRepository.findAllById(projectIds).stream()
+                .collect(Collectors.toMap(ProjectEntity::getId, Function.identity()));
+        return toResponses(invitations, projects, now);
     }
 
     @Override
@@ -166,6 +172,8 @@ public class ProjectInvitationServiceImpl implements ProjectInvitationService {
         invitation.setRespondedAt(now);
         invitationRepository.save(invitation);
 
+        activityLog.record(project.getId(), userId, ActivityAction.MEMBER_JOINED, ActivityTargetType.MEMBER,
+                userId, null, "joined the project as " + invitation.getRole());
         return MemberResponse.of(member, user);
     }
 
@@ -178,6 +186,8 @@ public class ProjectInvitationServiceImpl implements ProjectInvitationService {
         invitation.setStatus(InvitationsStatus.REJECTED);
         invitation.setRespondedAt(now);
         invitationRepository.save(invitation);
+        activityLog.record(invitation.getProjectId(), userId, ActivityAction.INVITATION_REJECTED, ActivityTargetType.INVITATION,
+                invitation.getId(), null, "rejected the invitation to join the project");
     }
 
 
@@ -189,7 +199,7 @@ public class ProjectInvitationServiceImpl implements ProjectInvitationService {
     }
 
     private List<InvitationResponse> toResponses(List<ProjectInvitationEntity> invitations,
-                                                Map<Long, ProjectEntity> projects, LocalDateTime now) {
+                                                 Map<Long, ProjectEntity> projects, LocalDateTime now) {
         if(invitations.isEmpty()){
             return List.of();
         }
