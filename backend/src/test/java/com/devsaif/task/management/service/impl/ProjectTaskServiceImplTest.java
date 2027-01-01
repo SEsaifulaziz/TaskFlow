@@ -1,10 +1,12 @@
 package com.devsaif.task.management.service.impl;
 
 import com.devsaif.task.management.mapper.TaskMapper;
-import com.devsaif.task.management.service.ProjectTaskService;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.devsaif.task.management.entity.ActivityAction;
+import com.devsaif.task.management.entity.ActivityTargetType;
+import com.devsaif.task.management.service.ActivityLogService;
 import com.devsaif.task.management.dto.request.TaskRequest;
 import com.devsaif.task.management.dto.response.ProjectTaskResponse;
 import com.devsaif.task.management.entity.ProjectEntity;
@@ -32,6 +34,9 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -55,6 +60,9 @@ public class ProjectTaskServiceImplTest {
 
     @Mock
     private TaskMapper mapper;
+
+    @Mock
+    private ActivityLogService activityLog;
 
     @InjectMocks
     private ProjectTaskServiceImpl service;
@@ -121,6 +129,8 @@ public class ProjectTaskServiceImplTest {
         assertEquals(ACTOR_ID, captor.getValue().getCreatedBy());
         assertNull(captor.getValue().getAssignedTo());
         assertEquals(PROJECT_ID, response.projectId());
+        verify(activityLog).record(eq(PROJECT_ID), eq(ACTOR_ID), eq(ActivityAction.TASK_CREATED),
+                eq(ActivityTargetType.TASK), any(), isNull(), contains("Write tests"));
     }
 
     @Test
@@ -287,6 +297,8 @@ public class ProjectTaskServiceImplTest {
 
         assertEquals(ASSIGNEE_ID, response.assignedTo());
         assertEquals(ASSIGNEE_ID, task.getAssignedTo());
+        verify(activityLog).record(eq(PROJECT_ID), eq(ACTOR_ID), eq(ActivityAction.TASK_ASSIGNED),
+                eq(ActivityTargetType.TASK), eq(TASK_ID), eq(ASSIGNEE_ID), contains("{user}"));
     }
 
     @Test
@@ -334,6 +346,8 @@ public class ProjectTaskServiceImplTest {
         assertTrue(task.isDeleted());
         assertEquals(ACTOR_ID, task.getDeletedBy());
         verify(taskRepository).save(task);
+        verify(activityLog).record(eq(PROJECT_ID), eq(ACTOR_ID), eq(ActivityAction.TASK_DELETED),
+                eq(ActivityTargetType.TASK), eq(TASK_ID), isNull(), contains("Design the home page"));
         verify(taskRepository, never()).delete(any(TaskEntity.class));
     }
 
@@ -357,6 +371,7 @@ public class ProjectTaskServiceImplTest {
 
         assertFalse(task.isDeleted());
         verify(taskRepository, never()).save(any(TaskEntity.class));
+        verify(activityLog, never()).record(any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -366,3 +381,4 @@ public class ProjectTaskServiceImplTest {
         assertThrows(ConflictException.class, () -> service.deleteTask(ACTOR_ID, PROJECT_ID, TASK_ID));
     }
 }
+
