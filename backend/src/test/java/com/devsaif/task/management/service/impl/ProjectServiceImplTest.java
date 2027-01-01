@@ -2,6 +2,9 @@ package com.devsaif.task.management.service.impl;
 
 import com.devsaif.task.management.dto.request.ProjectRequest;
 import com.devsaif.task.management.dto.response.ProjectResponse;
+import com.devsaif.task.management.entity.ActivityAction;
+import com.devsaif.task.management.entity.ActivityTargetType;
+import com.devsaif.task.management.service.ActivityLogService;
 import com.devsaif.task.management.entity.ProjectEntity;
 import com.devsaif.task.management.entity.ProjectMemberEntity;
 import com.devsaif.task.management.entity.ProjectRole;
@@ -22,6 +25,9 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -42,6 +48,9 @@ public class ProjectServiceImplTest{
 
     @Mock
     private ProjectMapper projectMapper;
+
+    @Mock
+    private ActivityLogService activityLog;
 
     @InjectMocks
     private ProjectServiceImpl service;
@@ -64,8 +73,8 @@ public class ProjectServiceImplTest{
     @Test
     void shouldCreateTheProjectAndMAkeTheCreatorItsOwner() {
 
-       when(projectMapper.toEntity(any(ProjectRequest.class)))
-               .thenReturn(ProjectEntity.builder().description("Redesign").build());
+        when(projectMapper.toEntity(any(ProjectRequest.class)))
+                .thenReturn(ProjectEntity.builder().description("Redesign").build());
         when(projectRepository.save(any(ProjectEntity.class)))
                 .thenAnswer(invocation -> {
                     ProjectEntity saved = invocation.getArgument(0);
@@ -85,6 +94,8 @@ public class ProjectServiceImplTest{
         assertEquals(PROJECT_ID, captor.getValue().getProjectId());
         assertEquals(USER_ID, captor.getValue().getUserId());
         assertEquals(ProjectRole.OWNER, captor.getValue().getRole());
+        verify(activityLog).record(eq(PROJECT_ID), eq(USER_ID), eq(ActivityAction.PROJECT_CREATED),
+                eq(ActivityTargetType.PROJECT), eq(PROJECT_ID), isNull(), contains("website"));
     }
 
     @Test
