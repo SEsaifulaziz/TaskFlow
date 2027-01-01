@@ -1,6 +1,8 @@
 package com.devsaif.task.management.service.impl;
 
 import com.devsaif.task.management.dto.response.MemberResponse;
+import com.devsaif.task.management.entity.ActivityAction;
+import com.devsaif.task.management.entity.ActivityTargetType;
 import com.devsaif.task.management.entity.ProjectEntity;
 import com.devsaif.task.management.entity.ProjectMemberEntity;
 import com.devsaif.task.management.entity.ProjectRole;
@@ -12,6 +14,7 @@ import com.devsaif.task.management.exception.ResourceNotFoundException;
 import com.devsaif.task.management.repository.ProjectMemberRepository;
 import com.devsaif.task.management.repository.TaskRepository;
 import com.devsaif.task.management.repository.UserRepository;
+import com.devsaif.task.management.service.ActivityLogService;
 import com.devsaif.task.management.service.ProjectAccessService;
 import com.devsaif.task.management.service.ProjectMemberService;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -33,6 +37,7 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
     private final ProjectMemberRepository memberRepository;
     private final UserRepository userRepository;
     private final TaskRepository taskRepository;
+    private final ActivityLogService activityLog;
 
 
     @Override
@@ -77,6 +82,8 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
         UserEntity user = userRepository.findById(targetUserId)
                 .orElseThrow(() -> new ResourceNotFoundException("User with id " +targetUserId+ " not found"));
 
+        activityLog.record(projectId, actorId, ActivityAction.MEMBER_ROLE_CHANGED, ActivityTargetType.MEMBER,
+                targetUserId, targetUserId, "changed the role of " + ActivityLogService.USER_PLACEHOLDER + " to " + newRole);
         return MemberResponse.of(saved, user);
     }
 
@@ -108,6 +115,13 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
         // removing a member who still has tasks assigned).
         taskRepository.unassignTasksOf(projectId, targetId);
         memberRepository.delete(target);
+        if (leaving) {
+            activityLog.record(projectId, actorId, ActivityAction.MEMBER_LEFT, ActivityTargetType.MEMBER,
+                    targetId, null, "left the project");
+        } else {
+            activityLog.record(projectId, actorId, ActivityAction.MEMBER_REMOVED, ActivityTargetType.MEMBER,
+                    targetId, targetId, "removed " + ActivityLogService.USER_PLACEHOLDER + " from the project");
+        }
     }
 
     @Override
@@ -132,6 +146,8 @@ public class ProjectMemberServiceImpl implements ProjectMemberService {
 
         newOwner.setRole(ProjectRole.OWNER);
         memberRepository.save(newOwner);
+        activityLog.record(projectId, actorId, ActivityAction.OWNERSHIP_TRANSFERRED, ActivityTargetType.MEMBER,
+                ownerId, ownerId, "made " + ActivityLogService.USER_PLACEHOLDER + " the owner of the project");
     }
 
     private ProjectMemberEntity findMember(Long projectId, Long userId) {
