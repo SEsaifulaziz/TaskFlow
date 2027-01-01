@@ -4,6 +4,7 @@ import com.devsaif.task.management.dto.request.AssignTaskRequest;
 import com.devsaif.task.management.dto.request.ChangeTaskStatusRequest;
 import com.devsaif.task.management.dto.request.TaskRequest;
 import com.devsaif.task.management.dto.response.ProjectTaskResponse;
+import com.devsaif.task.management.dto.response.TrashedTaskResponse;
 import com.devsaif.task.management.entity.TaskPriority;
 import com.devsaif.task.management.entity.TaskStatus;
 import com.devsaif.task.management.service.ProjectTaskService;
@@ -19,6 +20,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Tag(
         name = "Project Tasks",
@@ -50,6 +53,19 @@ public class ProjectTaskController {
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(
                 taskService.getTasks(userId(jwt), projectId, status, priority, assignedTo, pageable));
+    }
+
+    @GetMapping("/trash")
+    public ResponseEntity<List<TrashedTaskResponse>> getTrash(@AuthenticationPrincipal Jwt jwt,
+                                                              @PathVariable Long projectId) {
+        return ResponseEntity.ok(taskService.getTrash(userId(jwt), projectId));
+    }
+
+    @PostMapping("/{taskId}/restore")
+    public ResponseEntity<ProjectTaskResponse> restoreTask(@AuthenticationPrincipal Jwt jwt,
+                                                           @PathVariable Long projectId,
+                                                           @PathVariable Long taskId) {
+        return ResponseEntity.ok(taskService.restoreTask(userId(jwt), projectId, taskId));
     }
 
     @GetMapping("/{taskId}")

@@ -67,6 +67,14 @@ public class TaskEntity {
     private Long assignedTo;
 
 
+    // When the task was moved to the trash. NULL means the task is not deleted.
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
+    // The user who moved the task to the trash.
+    @Column(name = "deleted_by")
+    private Long deletedBy;
+
     @PreUpdate
     public void onUpdate() {
         updatedAt = LocalDateTime.now(ZoneOffset.UTC);
@@ -87,5 +95,19 @@ public class TaskEntity {
         if(priority == null) {
             priority = TaskPriority.MEDIUM;
         }
+    }
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    public void moveToTrash(Long userId) {
+        deletedAt = LocalDateTime.now(ZoneOffset.UTC);
+        deletedBy = userId;
+    }
+
+    public void restoreFromTrash() {
+        deletedAt = null;
+        deletedBy = null;
     }
 }

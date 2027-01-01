@@ -4,6 +4,7 @@ package com.devsaif.task.management.service.impl;
 import com.devsaif.task.management.dto.response.TaskDashboardResponse;
 import com.devsaif.task.management.dto.request.TaskRequest;
 import com.devsaif.task.management.dto.response.TaskResponse;
+import com.devsaif.task.management.dto.response.TrashedTaskResponse;
 import com.devsaif.task.management.entity.TaskEntity;
 import com.devsaif.task.management.entity.TaskPriority;
 import com.devsaif.task.management.entity.TaskStatus;
@@ -17,6 +18,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -59,8 +61,25 @@ public class TaskServiceImpl implements TaskService {
     public void deleteTask(Long userId, Long id) {
          TaskEntity task =  findOwnedTask(userId, id)
                 .orElseThrow(() -> new ResourceNotFoundException("task with id " +id+ " not found"));
-        taskRepository.delete(task);
+         task.moveToTrash(userId);
+         taskRepository.save(task);
     }
+
+    @Override
+    public List<TrashedTaskResponse> getTrash(Long userId) {
+        return taskRepository.findPersonalTrash(userId).stream()
+                .map(TrashedTaskResponse::of)
+                .toList();
+    }
+
+    @Override
+    public TaskResponse restoreTask(Long userId, Long id) {
+        TaskEntity task = taskRepository.findPersonalTrashed(id, userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Task with id " +id+ " not found!"));
+        task.restoreFromTrash();
+        return taskMapper.toDto(taskRepository.save(task));
+    }
+
 
     @Override
     public TaskResponse updateTask(Long userId, Long id, TaskRequest taskRequest) {

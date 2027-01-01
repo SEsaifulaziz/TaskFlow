@@ -38,13 +38,21 @@ A task never moves between a project and your personal list.
 | Assign a task to any member / unassign | yes | yes | yes |
 | Change the status | yes | yes | yes |
 | Edit title, description, due date, priority | yes | yes | only if creator or assignee |
-| Delete a task | yes | yes | only if creator |
+| Delete a task (moves it to the trash) | yes | yes | only if creator |
+| See the trash | yes | yes | yes |
+| Restore a task from the trash | yes | yes | only if creator |
 
 - The assignee must be a member of the project (checked by the service and by a composite foreign key in V7).
 - When a member is removed or leaves, their tasks become unassigned.
 - In an archived project nothing about tasks can change.
 - A task id that belongs to another project returns 404 on this project's URL.
-- Deleting is permanent for now; soft delete (restore) comes in a later step.
+- Deleting is a **soft delete**: the task gets `deleted_at` and disappears from lists, counts and lookups (a normal
+  request for it gives 404), but the row stays and can be restored. Nothing removes trash automatically yet, and
+  there is no permanent delete yet.
+- Restoring a task from an archived project is not allowed (409). A task id that is not in the trash gives 404.
+- A task in the trash is not editable, assignable or visible in the dashboard counts.
+- If a member leaves, their tasks are unassigned, including the ones in the trash.
+- Personal tasks have their own trash (`/api/tasks/trash`), visible only to their creator.
 
 ## Rules that always hold
 

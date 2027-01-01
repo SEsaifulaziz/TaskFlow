@@ -1,7 +1,7 @@
 package com.devsaif.task.management.service.impl;
 
 import com.devsaif.task.management.mapper.TaskMapper;
-import com.devsaif.task.management.service.ProjectTaskServiceImpl;
+import com.devsaif.task.management.service.ProjectTaskService;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -330,7 +330,11 @@ public class ProjectTaskServiceImplTest {
 
         service.deleteTask(ACTOR_ID, PROJECT_ID, TASK_ID);
 
-        verify(taskRepository).delete(task);
+        // the task goes to the trash, the row stays
+        assertTrue(task.isDeleted());
+        assertEquals(ACTOR_ID, task.getDeletedBy());
+        verify(taskRepository).save(task);
+        verify(taskRepository, never()).delete(any(TaskEntity.class));
     }
 
     @Test
@@ -340,17 +344,19 @@ public class ProjectTaskServiceImplTest {
 
         service.deleteTask(ACTOR_ID, PROJECT_ID, TASK_ID);
 
-        verify(taskRepository).delete(task);
+        assertTrue(task.isDeleted());
+        verify(taskRepository).save(task);
     }
 
     @Test
     void shouldNotLetTheAssigneeDeleteTheTask() {
         actorIs(ProjectRole.MEMBER);
-        task(CREATOR_ID, ACTOR_ID);
+        TaskEntity task = task(CREATOR_ID, ACTOR_ID);
 
         assertThrows(ForbiddenOperationException.class, () -> service.deleteTask(ACTOR_ID, PROJECT_ID, TASK_ID));
 
-        verify(taskRepository, never()).delete(any(TaskEntity.class));
+        assertFalse(task.isDeleted());
+        verify(taskRepository, never()).save(any(TaskEntity.class));
     }
 
     @Test
@@ -360,4 +366,3 @@ public class ProjectTaskServiceImplTest {
         assertThrows(ConflictException.class, () -> service.deleteTask(ACTOR_ID, PROJECT_ID, TASK_ID));
     }
 }
-

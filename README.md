@@ -41,7 +41,9 @@ Public endpoints: register, login, Swagger UI and `/actuator/health`. Everything
 | GET | `/api/tasks?status=&priority=&page=&size=&sort=` | List your tasks (filter + pagination) |
 | GET | `/api/tasks/{id}` | Get one of your tasks |
 | PUT | `/api/tasks/{id}` | Update a task (status/priority kept if omitted) |
-| DELETE | `/api/tasks/{id}` | Delete a task (204) |
+| DELETE | `/api/tasks/{id}` | Move a task to the trash (204) |
+| GET | `/api/tasks/trash` | Your deleted personal tasks |
+| POST | `/api/tasks/{id}/restore` | Take a task out of the trash |
 | GET | `/api/tasks/dashboard` | Statistics of your tasks |
 | POST | `/api/projects` | Create a project (you become its owner) |
 | GET | `/api/projects?archived=` | The projects you belong to |
@@ -65,13 +67,15 @@ Public endpoints: register, login, Swagger UI and `/actuator/health`. Everything
 | PUT | `/api/projects/{projectId}/tasks/{taskId}` | Edit (creator, assignee, admin, owner) |
 | PATCH | `/api/projects/{projectId}/tasks/{taskId}/status` | Change the status (any member) |
 | PUT | `/api/projects/{projectId}/tasks/{taskId}/assignee` | Assign to a member, or `null` to unassign (any member) |
-| DELETE | `/api/projects/{projectId}/tasks/{taskId}` | Delete (creator, admin, owner) |
+| DELETE | `/api/projects/{projectId}/tasks/{taskId}` | Move to the trash (creator, admin, owner) |
+| GET | `/api/projects/{projectId}/tasks/trash` | The project's deleted tasks (any member) |
+| POST | `/api/projects/{projectId}/tasks/{taskId}/restore` | Take a task out of the trash (creator, admin, owner) |
 
 Personal tasks (`/api/tasks`) belong to the account that created them; another user's task id returns 404. Project roles and
 who may do what are in [docs/project-permissions.md](docs/project-permissions.md).
 
 **Upgrading an existing database:** V7 only adds two nullable columns, so existing tasks stay personal. V8 only creates the
-`project_invitations` table. Nothing else changes in the database, but `POST /api/projects/{projectId}/members` no longer
+`project_invitations` table. V9 adds two nullable columns to `tasks` (`deleted_at`, `deleted_by`); nothing existing is deleted or changed. Nothing else changes in the database, but `POST /api/projects/{projectId}/members` no longer
 exists: people join a project through an invitation.
 
 Earlier upgrade note: migration V4 gives old tasks to the earliest registered account. If no
@@ -79,5 +83,5 @@ account exists yet, old tasks are deleted because they cannot belong to anyone.
 
 ## Roadmap
 
-Task soft delete, comments, activity history,
+Comments, activity history,
 notifications, hardening (refresh tokens, rate limiting, CORS), analytics, Docker and CI/CD. See the development life cycle document.
