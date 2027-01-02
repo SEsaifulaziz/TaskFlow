@@ -1,6 +1,9 @@
 package com.devsaif.task.management.service.impl;
 
 import com.devsaif.task.management.dto.response.MemberResponse;
+import com.devsaif.task.management.entity.ActivityAction;
+import com.devsaif.task.management.entity.ActivityTargetType;
+import com.devsaif.task.management.service.ActivityLogService;
 import com.devsaif.task.management.entity.ProjectEntity;
 import com.devsaif.task.management.entity.ProjectMemberEntity;
 import com.devsaif.task.management.entity.ProjectRole;
@@ -26,6 +29,8 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -49,6 +54,9 @@ class ProjectMemberServiceImplTest {
 
     @Mock
     private ProjectAccessService access;
+
+    @Mock
+    private ActivityLogService activityLog;
 
     @InjectMocks
     private ProjectMemberServiceImpl service;
@@ -274,6 +282,9 @@ class ProjectMemberServiceImplTest {
         InOrder order = inOrder(memberRepository);
         order.verify(memberRepository).saveAndFlush(actor);
         order.verify(memberRepository).save(newOwner);
+
+        verify(activityLog).record(eq(PROJECT_ID), eq(ACTOR_ID), eq(ActivityAction.OWNERSHIP_TRANSFERRED),
+                eq(ActivityTargetType.MEMBER), eq(OTHER_ID), eq(OTHER_ID), contains("{user}"));
     }
 
     @Test

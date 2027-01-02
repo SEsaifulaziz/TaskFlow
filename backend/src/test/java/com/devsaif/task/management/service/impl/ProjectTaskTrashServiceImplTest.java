@@ -1,5 +1,8 @@
 package com.devsaif.task.management.service.impl;
 
+import com.devsaif.task.management.entity.ActivityAction;
+import com.devsaif.task.management.entity.ActivityTargetType;
+import com.devsaif.task.management.service.ActivityLogService;
 import com.devsaif.task.management.dto.response.ProjectTaskResponse;
 import com.devsaif.task.management.dto.response.TrashedTaskResponse;
 import com.devsaif.task.management.entity.ProjectEntity;
@@ -23,6 +26,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 import java.util.Optional;
 
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -46,6 +52,9 @@ class ProjectTaskTrashServiceImplTest {
 
     @Mock
     private TaskMapper mapper;
+
+    @Mock
+    private ActivityLogService activityLog;
 
     @InjectMocks
     private ProjectTaskServiceImpl service;
@@ -114,6 +123,8 @@ class ProjectTaskTrashServiceImplTest {
         assertEquals(TASK_ID, response.id());
         assertFalse(task.isDeleted());
         verify(taskRepository).save(task);
+        verify(activityLog).record(eq(PROJECT_ID), eq(ACTOR_ID), eq(ActivityAction.TASK_RESTORED),
+                eq(ActivityTargetType.TASK), eq(TASK_ID), isNull(), contains("restored task"));
     }
 
     @Test

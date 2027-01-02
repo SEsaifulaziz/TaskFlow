@@ -70,12 +70,13 @@ Public endpoints: register, login, Swagger UI and `/actuator/health`. Everything
 | DELETE | `/api/projects/{projectId}/tasks/{taskId}` | Move to the trash (creator, admin, owner) |
 | GET | `/api/projects/{projectId}/tasks/trash` | The project's deleted tasks (any member) |
 | POST | `/api/projects/{projectId}/tasks/{taskId}/restore` | Take a task out of the trash (creator, admin, owner) |
+| GET | `/api/projects/{projectId}/activity?taskId=&page=&size=` | The project's history, newest first (any member). `taskId` shows one task's history |
 
 Personal tasks (`/api/tasks`) belong to the account that created them; another user's task id returns 404. Project roles and
 who may do what are in [docs/project-permissions.md](docs/project-permissions.md).
 
 **Upgrading an existing database:** V7 only adds two nullable columns, so existing tasks stay personal. V8 only creates the
-`project_invitations` table. V9 adds two nullable columns to `tasks` (`deleted_at`, `deleted_by`); nothing existing is deleted or changed. Nothing else changes in the database, but `POST /api/projects/{projectId}/members` no longer
+`project_invitations` table. V9 adds two nullable columns to `tasks` (`deleted_at`, `deleted_by`); nothing existing is deleted or changed. V10 creates the `activity_log` table; history starts from the day you apply it (older events are not reconstructed). Nothing else changes in the database, but `POST /api/projects/{projectId}/members` no longer
 exists: people join a project through an invitation.
 
 Earlier upgrade note: migration V4 gives old tasks to the earliest registered account. If no

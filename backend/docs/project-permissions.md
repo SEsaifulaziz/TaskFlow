@@ -87,3 +87,22 @@ The only way into a project. There is no "add a member directly" any more.
 Expiry is checked when the invitation is read or answered. No background job changes the status in the database;
 an old pending row is closed (set to `EXPIRED`) the next time the same person is invited again.
 Invitations for people who have no account yet, e-mails and join requests come in later steps.
+
+## Activity log
+
+Every project keeps a history of what happened in it. Any member can read it; someone outside the project gets 404.
+
+| Recorded | Who is named |
+|---|---|
+| Project created, updated, archived, restored | the person who did it |
+| Task created, edited, status changed, assigned, unassigned, deleted, restored | the person who did it (and the assignee) |
+| Invitation sent, revoked, rejected; person joined | the person who did it (and the invited person) |
+| Member removed, left, role changed, ownership transferred | the person who did it (and the member) |
+
+- `GET /api/projects/{projectId}/activity` is paged (`page`, `size`, at most 100) and always newest first. There is no `sort` parameter.
+- `?taskId=5` returns only the history of task 5.
+- Each entry has a ready `message`, for example `Sara assigned task "Design" to Ali`, plus the ids and names to build your own text.
+- The entry is saved in the same transaction as the change, so the history can never disagree with the data.
+- Entries are never edited or deleted, and the task title is written into the text when the event happens, so later renames do not change old entries.
+- Personal tasks are not logged; only their owner sees them.
+- History starts when the feature is installed. Older changes are not reconstructed.

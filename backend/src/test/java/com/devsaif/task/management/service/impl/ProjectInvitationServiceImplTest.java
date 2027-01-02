@@ -12,6 +12,7 @@ import com.devsaif.task.management.repository.ProjectInvitationRepository;
 import com.devsaif.task.management.repository.ProjectMemberRepository;
 import com.devsaif.task.management.repository.ProjectRepository;
 import com.devsaif.task.management.repository.UserRepository;
+import com.devsaif.task.management.service.ActivityLogService;
 import com.devsaif.task.management.service.ProjectAccessService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -51,6 +52,9 @@ class ProjectInvitationServiceImplTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private ActivityLogService activityLog;
 
     @InjectMocks
     private ProjectInvitationServiceImpl service;
@@ -197,6 +201,8 @@ class ProjectInvitationServiceImplTest {
         assertTrue(response.expiresAt().isAfter(now().plusDays(6)));
 
         verify(memberRepository, never()).save(any());
+        verify(activityLog).record(eq(PROJECT_ID), eq(ACTOR_ID), eq(ActivityAction.MEMBER_INVITED),
+                eq(ActivityTargetType.INVITATION), eq(INVITATION_ID), eq(INVITED_ID), contains("{user}"));
     }
 
     @Test
@@ -449,6 +455,8 @@ class ProjectInvitationServiceImplTest {
         assertNotNull(invitation.getRespondedAt());
 
         verify(invitationRepository).save(invitation);
+        verify(activityLog).record(eq(PROJECT_ID), eq(ACTOR_ID), eq(ActivityAction.INVITATION_REVOKED),
+                eq(ActivityTargetType.INVITATION), eq(INVITATION_ID), eq(INVITED_ID), contains("{user}"));
     }
 
     @Test
@@ -576,6 +584,8 @@ class ProjectInvitationServiceImplTest {
         assertEquals(PROJECT_ID, captor.getValue().getProjectId());
         assertEquals(INVITED_ID, captor.getValue().getUserId());
         assertEquals(ProjectRole.ADMIN, captor.getValue().getRole());
+        verify(activityLog).record(eq(PROJECT_ID), eq(INVITED_ID), eq(ActivityAction.MEMBER_JOINED),
+                eq(ActivityTargetType.MEMBER), eq(INVITED_ID), isNull(), contains("ADMIN"));
     }
 
     @Test
@@ -654,6 +664,8 @@ class ProjectInvitationServiceImplTest {
 
         verify(invitationRepository).save(invitation);
         verify(memberRepository, never()).save(any());
+        verify(activityLog).record(eq(PROJECT_ID), eq(INVITED_ID), eq(ActivityAction.INVITATION_REJECTED),
+                eq(ActivityTargetType.INVITATION), eq(INVITATION_ID), isNull(), any());
     }
 
     @Test
